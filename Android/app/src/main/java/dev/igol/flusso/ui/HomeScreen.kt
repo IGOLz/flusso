@@ -215,9 +215,10 @@ private fun DictateCard(dictation: InAppDictation, actions: Actions) {
 private fun StatsCard() {
     Card(Modifier.padding(top = 12.dp)) {
         Row(Modifier.fillMaxWidth()) {
-            Stat(Prefs.dictations.toString(), "Dictations", Modifier.weight(1f))
-            Stat(Prefs.words.toString(), "Words", Modifier.weight(1f))
-            Stat(Prefs.minutesSaved.toString(), "Minutes saved", Modifier.weight(1f))
+            val format = java.text.NumberFormat.getIntegerInstance()
+            Stat(format.format(Prefs.dictations), "Dictations", Modifier.weight(1f))
+            Stat(format.format(Prefs.words), "Words", Modifier.weight(1f))
+            Stat(format.format(Prefs.minutesSaved), "Minutes saved", Modifier.weight(1f))
         }
     }
 }

@@ -6,7 +6,8 @@
 // Usage (from the repo root):
 //   swift Android/scripts/make-android-icon.swift
 //
-// Outputs (432×432 px = 108 dp at xxxhdpi), in Android/app/src/main/res/drawable-nodpi:
+// Outputs (432×432 px = 108 dp at xxxhdpi), in Android/app/src/main/res/drawable-nodpi
+// (FLUSSO_ICON_OUT=<dir> FLUSSO_ICON_PX=<size> render elsewhere, e.g. for store icons):
 //   ic_launcher_bg.png   full-bleed gradient (the launcher masks it)
 //   ic_launcher_fg.png   bars + caret, sized so the visible 72 dp matches the
 //                        Mac icon body and everything stays in the 66 dp safe zone
@@ -18,7 +19,10 @@ import UniformTypeIdentifiers
 
 let scriptURL = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL
 let androidRoot = scriptURL.deletingLastPathComponent().deletingLastPathComponent()
-let outDir = androidRoot.appendingPathComponent("app/src/main/res/drawable-nodpi")
+// FLUSSO_ICON_OUT / FLUSSO_ICON_PX: render elsewhere and larger (store icons).
+let env = ProcessInfo.processInfo.environment
+let outDir = env["FLUSSO_ICON_OUT"].map { URL(fileURLWithPath: $0) }
+    ?? androidRoot.appendingPathComponent("app/src/main/res/drawable-nodpi")
 
 let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
 
@@ -37,7 +41,7 @@ func capsule(_ r: CGRect) -> CGPath {
     return CGPath(roundedRect: r, cornerWidth: rad, cornerHeight: rad, transform: nil)
 }
 
-let pixelSize = 432
+let pixelSize = Int(env["FLUSSO_ICON_PX"] ?? "") ?? 432
 /// The Mac icon body (824 of 1024) maps to the visible 72 of 108 dp.
 let designScale: CGFloat = (72.0 / 108.0) / (824.0 / 1024.0)
 

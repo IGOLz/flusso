@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity() {
             model = model,
             engine = Engine.state,
             engineError = Engine.lastError,
-            bubble = isServiceEnabled(),
+            bubble = isServiceEnabled() || DemoData.active,
         )
     }
 
@@ -191,6 +191,7 @@ class MainActivity : ComponentActivity() {
     private fun handleDebugIntent(intent: Intent?) {
         if (!BuildConfig.DEBUG) return
         if (intent?.getBooleanExtra("demo", false) == true) DemoData.load()
+        if (intent?.getBooleanExtra("onboarding", false) == true) Prefs.onboardingDone = false
         val path = intent?.getStringExtra("wav") ?: return
         val samples = runCatching { Wav.read(File(path)) }.getOrElse {
             Log.e("Flusso", "Couldn't read $path", it)

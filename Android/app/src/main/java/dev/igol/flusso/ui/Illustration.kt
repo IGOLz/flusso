@@ -71,7 +71,8 @@ fun PhoneIllustration(step: Int, modifier: Modifier = Modifier) {
                 Bubble("Are you on your way?", mine = false)
                 Spacer(Modifier.height(6.dp))
                 Bubble("Leaving now!", mine = true)
-                Spacer(Modifier.height(10.dp))
+                // Room for the bubble, which floats just above the field.
+                Spacer(Modifier.height(58.dp))
                 // The text field.
                 Box(
                     Modifier
@@ -96,7 +97,7 @@ fun PhoneIllustration(step: Int, modifier: Modifier = Modifier) {
             // The keyboard, with the bubble just above it.
             Box(Modifier.fillMaxWidth()) {
                 Keyboard()
-                BubbleBadge(listening = step == 1, modifier = Modifier.align(Alignment.TopEnd).offset(x = (-6).dp, y = (-104).dp))
+                BubbleBadge(listening = step == 1, modifier = Modifier.align(Alignment.TopEnd).offset(x = (-6).dp, y = (-106).dp))
             }
         }
     }
