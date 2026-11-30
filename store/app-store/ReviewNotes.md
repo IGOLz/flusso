@@ -14,7 +14,7 @@ KEYBOARD FLOW
 2. In any app (e.g. Notes), switch to the Flusso Keyboard. It is a full keyboard and types normally, also without Full Access.
 3. Tap the microphone on the keyboard. iOS doesn't allow keyboards to use the microphone, so the keyboard opens the Flusso app (its own container app, with a one-time link only the keyboard can create) to start a dictation session. Flusso starts listening and shows "Go back to your app": tap "◀ Notes" at the top left, or swipe back.
 4. Speak, then tap the stop button on the keyboard. The Flusso app transcribes on the device and the keyboard inserts the text into the field where you tapped stop.
-5. While the session is active, the keyboard microphone dictates directly, without opening the app again. A single dictation is limited to 10 minutes.
+5. While the session is active, the keyboard microphone dictates directly, without opening the app again. A single dictation is limited to 10 minutes; when the limit stops it, the text waits behind the keyboard's paste button instead of being inserted automatically.
 
 WHY FULL ACCESS
 Full Access is used only so the keyboard and the Flusso app can exchange the dictation through their shared App Group container on the device. Nothing is sent over the network. Typing works without Full Access.

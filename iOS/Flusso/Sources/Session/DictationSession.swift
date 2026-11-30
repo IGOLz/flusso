@@ -28,8 +28,10 @@ final class DictationSession {
     struct Recording {
         var id: UUID
         var origin: Origin
-        /// The keyboard's text field to insert into: where it started, then
-        /// where Stop was tapped.
+        /// The keyboard's text field to insert into, set only by the
+        /// keyboard's Stop (where it was tapped). Nil when the dictation ends
+        /// another way (length limit, interruption, stopped in the app): the
+        /// result is then only offered through "paste last dictation".
         var documentID: UUID?
         var started = Date()
     }
@@ -70,6 +72,16 @@ final class DictationSession {
     /// Bumped whenever the audio is started, restarted or stopped; an await
     /// that comes back to a different generation was overtaken.
     private var audioGeneration = 0
+    /// The audio generation whose start an interruption cut short: that
+    /// start reports the failure.
+    private var interruptedStart: Int?
+    /// Bumped when the app goes to the background: a start made inside the
+    /// app that is still waiting (permission, microphone) must not begin
+    /// capture afterwards.
+    private var foregroundGeneration = 0
+    /// Starts from the keyboard's launch link in progress: the only starts
+    /// allowed to finish in the background.
+    private var linkStarts = 0
     private var commandObserver: DarwinObserver?
     private var handledCommands: [UUID] = []
     private var acks: [CommandAck] = []
@@ -120,13 +132,14 @@ final class DictationSession {
     // MARK: - Entry points
 
     /// The keyboard opened `flusso://dictate` with a valid nonce: start (or
-    /// keep) the session and start recording right away.
-    func openedFromKeyboard(appWasActive: Bool, recordingID: UUID, documentID: UUID?) {
+    /// keep) the session and start recording right away. This start may
+    /// finish after the user went back to their app.
+    func openedFromKeyboard(appWasActive: Bool, recordingID: UUID) {
         guard !demo else { return }
         awaitingConfirmation = false
         Task {
-            guard await startKeyboardDictation(recordingID: recordingID, documentID: documentID) else { return }
-            showGoBack = !appWasActive
+            guard await startKeyboardDictation(recordingID: recordingID, inFront: nil) else { return }
+            showGoBack = !appWasActive && UIApplication.shared.applicationState != .background
         }
     }
 
@@ -145,9 +158,10 @@ final class DictationSession {
     /// "Start Dictating" on the session screen.
     func confirmStart() {
         awaitingConfirmation = false
+        let generation = foregroundGeneration
         Task {
             // On failure close the screen so the alert can show.
-            let started = await startKeyboardDictation(recordingID: UUID(), documentID: nil)
+            let started = await startKeyboardDictation(recordingID: UUID(), inFront: generation)
             if !started { showGoBack = false }
         }
     }
@@ -159,8 +173,10 @@ final class DictationSession {
             showGoBack = true
             return
         }
+        let generation = foregroundGeneration
         Task {
             guard await prepareToRecord(forKeyboard: false) else { return }
+            guard await stillInFront(generation) else { return abandonStart() }
             if !keyboardSessionActive { startKeyboardSession() }
             publish()
             showGoBack = true
@@ -175,8 +191,11 @@ final class DictationSession {
                 lastAppResult = DemoData.sampleResult
                 return
             }
+            let generation = foregroundGeneration
             Task {
-                guard await prepareToRecord(forKeyboard: false), phase == .idle else { return }
+                guard await prepareToRecord(forKeyboard: false) else { return }
+                guard await stillInFront(generation) else { return abandonStart() }
+                guard phase == .idle else { return }
                 beginRecording(Recording(id: UUID(), origin: .app))
             }
         case .listening:
@@ -228,6 +247,41 @@ final class DictationSession {
         notice = nil
     }
 
+    /// The user left the app. Starts made inside the app that are still
+    /// waiting are dropped, and without a keyboard session an in-app
+    /// dictation is cancelled: nothing records in the background unless
+    /// the keyboard asked for it.
+    func didEnterBackground() {
+        foregroundGeneration += 1
+        // The user went back to their app: the hint did its job.
+        showGoBack = false
+        guard !demo, !keyboardSessionActive else { return }
+        if phase == .listening {
+            cancelDictation()
+        } else if audioState != .stopped, linkStarts == 0 {
+            Log.session.info("Left the app while the microphone was starting: start dropped")
+            stopAudio()
+        }
+    }
+
+    /// A start made inside the app may begin capture only while the app is
+    /// in front and hasn't been in the background since. Waits a moment
+    /// while the app is just inactive (e.g. the permission alert closing).
+    private func stillInFront(_ generation: Int) async -> Bool {
+        for _ in 0..<20 where UIApplication.shared.applicationState == .inactive && generation == foregroundGeneration {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return generation == foregroundGeneration && UIApplication.shared.applicationState == .active
+    }
+
+    /// An in-app start found the app in the background: release the
+    /// microphone unless something else uses it.
+    private func abandonStart() {
+        Log.session.info("In-app start dropped: Flusso is no longer in front")
+        guard !keyboardSessionActive, phase != .listening, linkStarts == 0, audioState != .stopped else { return }
+        stopAudio()
+    }
+
     // MARK: - Keyboard commands
 
     /// Handles every command file, oldest first, and acknowledges each one
@@ -237,7 +291,9 @@ final class DictationSession {
         guard !demo else { return }
         var answered = false
         for (command, url) in SessionChannel.pendingCommands() {
-            try? FileManager.default.removeItem(at: url)
+            // Removing the file claims the command: one the keyboard took back
+            // after giving up on it is never acted on.
+            guard (try? FileManager.default.removeItem(at: url)) != nil else { continue }
             guard !handledCommands.contains(command.id) else { continue }
             handledCommands.append(command.id)
             if handledCommands.count > 64 { handledCommands.removeFirst(handledCommands.count - 64) }
@@ -255,22 +311,27 @@ final class DictationSession {
         func ack(_ outcome: CommandAck.Outcome, _ reason: String? = nil) -> CommandAck {
             CommandAck(id: command.id, outcome: outcome, reason: reason)
         }
-        let appActive = UIApplication.shared.applicationState == .active
+        // Every command names the session the keyboard saw; one for another
+        // (ended or newer) session is never acted on.
+        guard keyboardSessionActive, let sessionID, command.sessionID == sessionID else {
+            if command.kind == .start, !keyboardSessionActive { return ack(.needsApp) }
+            return ack(.rejected, command.kind == .start ? "Tap the mic again" : nil)
+        }
         switch command.kind {
         case .start:
             let recordingID = command.recordingID ?? UUID()
-            if keyboardSessionActive, command.sessionID == sessionID, audioState == .running, capture.isRunning {
-                guard phase == .idle else {
-                    return ack(.rejected, phase == .transcribing ? "Still transcribing" : "Flusso is already listening")
-                }
-                beginRecording(Recording(id: recordingID, origin: .keyboard, documentID: command.documentID))
+            guard phase == .idle else {
+                return ack(.rejected, phase == .transcribing ? "Still transcribing" : "Flusso is already listening")
+            }
+            if audioState == .running, capture.isRunning {
+                beginRecording(Recording(id: recordingID, origin: .keyboard))
                 return ack(.accepted)
             }
-            if appActive {
-                // Flusso Keyboard used inside Flusso (e.g. "Try it"): no need
-                // to bounce through the URL.
-                guard phase == .idle else { return ack(.rejected, "Flusso is busy") }
-                Task { _ = await startKeyboardDictation(recordingID: recordingID, documentID: command.documentID) }
+            if UIApplication.shared.applicationState == .active {
+                // Flusso Keyboard used inside Flusso while the microphone is
+                // off: no need to bounce through the URL.
+                let generation = foregroundGeneration
+                Task { await startKeyboardDictation(recordingID: recordingID, inFront: generation) }
                 return ack(.accepted)
             }
             if audioState == .interrupted {
@@ -285,6 +346,7 @@ final class DictationSession {
             if command.kind == .stop {
                 // Insert where Stop was tapped (the field may have a new id
                 // since the start, e.g. after the trip through this app).
+                // Without a Stop nothing is inserted automatically.
                 if let documentID = command.documentID { self.recording?.documentID = documentID }
                 finishRecording()
             } else {
@@ -292,7 +354,6 @@ final class DictationSession {
             }
             return ack(.accepted)
         case .end:
-            guard keyboardSessionActive, command.sessionID == sessionID else { return ack(.rejected) }
             endSession()
             return ack(.accepted)
         }
@@ -300,12 +361,23 @@ final class DictationSession {
 
     // MARK: - Recording
 
+    /// Starts the keyboard session if needed, then a keyboard dictation.
+    /// `inFront`: the foreground generation of a start made inside the app,
+    /// which may begin capture only while the app is in front; nil for the
+    /// keyboard's launch link, which may finish in the background.
     @discardableResult
-    private func startKeyboardDictation(recordingID: UUID, documentID: UUID?) async -> Bool {
+    private func startKeyboardDictation(recordingID: UUID, inFront generation: Int?) async -> Bool {
+        let fromLink = generation == nil
+        if fromLink { linkStarts += 1 }
+        defer { if fromLink { linkStarts -= 1 } }
         guard await prepareToRecord(forKeyboard: true) else { return false }
+        if let generation, !(await stillInFront(generation)) {
+            abandonStart()
+            return false
+        }
         if !keyboardSessionActive { startKeyboardSession() }
         if phase == .idle {
-            beginRecording(Recording(id: recordingID, origin: .keyboard, documentID: documentID))
+            beginRecording(Recording(id: recordingID, origin: .keyboard))
         } else {
             publish()
         }
@@ -350,19 +422,31 @@ final class DictationSession {
         audioGeneration += 1
         let generation = audioGeneration
         audioState = .starting
+        var failure: Error?
         do {
             try await capture.activateAndStart()
         } catch {
-            guard generation == audioGeneration else { return false }
-            audioState = .stopped
-            Log.session.error("Audio start failed: \(error.localizedDescription, privacy: .public)")
-            fail(.audio(error.localizedDescription), keyboard: forKeyboard)
-            return false
+            failure = error
         }
         guard generation == audioGeneration else {
-            // Ended (or restarted) while starting. `stopAudio` queued its
-            // deactivation after this start, so nothing is left running.
-            Log.session.info("Audio start overtaken")
+            if interruptedStart == generation {
+                // A call or another app took the microphone while it was
+                // starting; the interruption handler rolled the start back.
+                interruptedStart = nil
+                Log.session.info("Audio start interrupted")
+                fail(.audio("A call or another app is using the microphone. Try again when it's free."),
+                     keyboard: forKeyboard)
+            } else {
+                // Ended (or restarted) while starting. `stopAudio` queued its
+                // deactivation after this start, so nothing is left running.
+                Log.session.info("Audio start overtaken")
+            }
+            return false
+        }
+        if let failure {
+            audioState = .stopped
+            Log.session.error("Audio start failed: \(failure.localizedDescription, privacy: .public)")
+            fail(.audio(failure.localizedDescription), keyboard: forKeyboard)
             return false
         }
         audioState = .running
@@ -455,7 +539,8 @@ final class DictationSession {
                 } catch {
                     Log.session.error("Couldn't share the result: \(error.localizedDescription, privacy: .public)")
                     channelProblem = error.localizedDescription
-                    if recording.origin == .keyboard { alert = .sharing(error.localizedDescription) }
+                    // The state file may still reach the keyboard: say it there too.
+                    if recording.origin == .keyboard { fail(.sharing(error.localizedDescription), keyboard: true) }
                 }
                 history.record(text: text, duration: duration, fromKeyboard: recording.origin == .keyboard,
                                keep: settings.keepHistory)
@@ -580,9 +665,24 @@ final class DictationSession {
             Log.session.info("Audio interrupted")
             // Keep what was said so far.
             if phase == .listening { finishRecording() }
-            if audioState == .running || audioState == .starting {
+            switch audioState {
+            case .starting:
+                // The start in progress reports the failure.
+                interruptedStart = audioGeneration
+                if keyboardSessionActive {
+                    // Resumed when the interruption ends.
+                    audioGeneration += 1
+                    audioState = .interrupted
+                } else {
+                    // The first start: there is no session to resume later.
+                    // Roll it back (queued after the activation).
+                    stopAudio()
+                }
+            case .running:
                 audioGeneration += 1
                 audioState = .interrupted
+            case .stopped, .interrupted:
+                break
             }
         case .ended:
             guard keyboardSessionActive, audioState == .interrupted else { return }
@@ -756,7 +856,7 @@ enum SessionAlert: Identifiable, Equatable {
         case .audio: "The microphone couldn't start"
         case .transcription: "Transcription failed"
         case .noSpeech: "No speech detected"
-        case .sharing: "Couldn't get the text"
+        case .sharing: "Couldn't send the text: it's in Flusso History"
         }
     }
 }

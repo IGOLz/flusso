@@ -32,11 +32,9 @@ struct FlussoApp: App {
                 Task { @MainActor in wasActive = true }
             case .background:
                 wasActive = false
-                // The user went back to their app: the hint did its job.
-                model.session.showGoBack = false
-                if !model.session.keyboardSessionActive, model.session.isRecording {
-                    model.session.cancelDictation()
-                }
+                // Drops in-app starts still waiting for the microphone and
+                // cancels an in-app dictation without a keyboard session.
+                model.session.didEnterBackground()
             default:
                 wasActive = false
             }

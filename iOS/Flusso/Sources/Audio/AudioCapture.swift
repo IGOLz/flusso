@@ -32,6 +32,12 @@ nonisolated final class AudioCapture: @unchecked Sendable {
     }()
     static var maxSamples: Int { Int(sampleRate * maxSeconds) }
 
+    #if DEBUG
+    /// `-FlussoAudioStartDelay <s>`: slows every microphone start, to test
+    /// leaving the app while it starts.
+    private static let startDelay = UserDefaults.standard.double(forKey: "FlussoAudioStartDelay")
+    #endif
+
     /// Only touched on `queue` (replaced after a media services reset).
     private var engine = AVAudioEngine()
     /// Every AVAudioSession / AVAudioEngine call runs here, never on the main
@@ -75,6 +81,9 @@ nonisolated final class AudioCapture: @unchecked Sendable {
     /// failed start deactivates the session again.
     func activateAndStart() async throws {
         try await onQueue {
+            #if DEBUG
+            if Self.startDelay > 0 { Thread.sleep(forTimeInterval: Self.startDelay) }
+            #endif
             let session = AVAudioSession.sharedInstance()
             if self.lock.withLock({ self.simulated }) {
                 // No input device at all (it can hang in the simulator).

@@ -52,6 +52,11 @@ nonisolated enum SessionChannel {
         directory?.appendingPathComponent("Claims", isDirectory: true)
     }
 
+    /// One file per launch nonce (`<nonce>.json`).
+    static var launchDirectory: URL? {
+        directory?.appendingPathComponent("Launch", isDirectory: true)
+    }
+
     private static func url(_ name: String) -> URL? {
         directory?.appendingPathComponent(name, isDirectory: false)
     }
@@ -157,6 +162,13 @@ nonisolated enum SessionChannel {
         return dir
     }
 
+    /// The keyboard gave up on a command (`KeyboardCommand.answerTimeout`):
+    /// take its file back so the app can't act on it later.
+    static func withdraw(_ command: KeyboardCommand) {
+        guard let dir = commandsDirectory else { return }
+        try? FileManager.default.removeItem(at: dir.appendingPathComponent(command.fileName, isDirectory: false))
+    }
+
     /// Commands waiting for the app, oldest first.
     static func pendingCommands() -> [(command: KeyboardCommand, url: URL)] {
         guard let dir = commandsDirectory,
@@ -206,36 +218,99 @@ nonisolated enum SessionChannel {
 
     // MARK: - Launch token (keyboard → app, through the URL)
 
-    /// Written by the keyboard right before it opens `flusso://dictate`.
-    /// Only a URL carrying this fresh nonce may start the microphone.
-    static func consumeLaunchToken(nonce: UUID?) -> LaunchToken? {
-        guard let nonce, let token = read(LaunchToken.self, from: LaunchToken.file), token.nonce == nonce else {
-            return nil
+    /// Written by the keyboard right before it opens `flusso://dictate`,
+    /// one file per nonce. Only a URL carrying this fresh nonce may start
+    /// the microphone.
+    static func saveLaunchToken(_ token: LaunchToken) throws {
+        do {
+            guard let dir = launchDirectory else { throw ChannelError.noContainer }
+            try prepare(dir)
+            pruneLaunchTokens()
+            var url = dir.appendingPathComponent(LaunchToken.fileName(token.nonce), isDirectory: false)
+            let data = try encoder.encode(token)
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            try? excludeFromBackup(&url)
+        } catch let error as ChannelError {
+            throw error
+        } catch {
+            throw ChannelError.writeFailed(error.localizedDescription)
         }
-        remove(LaunchToken.file)
+    }
+
+    /// The keyboard couldn't open the app: the token is useless.
+    static func removeLaunchToken(_ nonce: UUID) {
+        guard let dir = launchDirectory else { return }
+        try? FileManager.default.removeItem(at: dir.appendingPathComponent(LaunchToken.fileName(nonce)))
+    }
+
+    /// Takes the token for `nonce`, at most once. The file is first renamed
+    /// to a name only this caller knows: `rename` is atomic, so of two
+    /// callers only one succeeds, and a token whose rename failed is never
+    /// accepted. Then it must be fresh.
+    static func consumeLaunchToken(nonce: UUID?) -> LaunchToken? {
+        guard let nonce, let dir = launchDirectory else { return nil }
+        let file = dir.appendingPathComponent(LaunchToken.fileName(nonce), isDirectory: false)
+        let taken = dir.appendingPathComponent("\(nonce.uuidString).\(UUID().uuidString).taken", isDirectory: false)
+        guard rename(file.path, taken.path) == 0 else { return nil }
+        defer { try? FileManager.default.removeItem(at: taken) }
+        guard let data = try? Data(contentsOf: taken),
+              let token = try? decoder.decode(LaunchToken.self, from: data),
+              token.nonce == nonce else { return nil }
         let age = Date().timeIntervalSince(token.date)
         guard age < LaunchToken.lifetime, age > -5 else { return nil }
         return token
     }
 
+    /// Removes launch files well past their lifetime (never opened, or left
+    /// by a crash).
+    static func pruneLaunchTokens() {
+        guard let dir = launchDirectory,
+              let urls = try? FileManager.default.contentsOfDirectory(
+                at: dir, includingPropertiesForKeys: [.contentModificationDateKey])
+        else { return }
+        let cutoff = Date().addingTimeInterval(-2 * LaunchToken.lifetime)
+        for url in urls {
+            let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
+            if modified < cutoff { try? FileManager.default.removeItem(at: url) }
+        }
+    }
+
     // MARK: - Migration
 
-    /// Files from before `Channel/` lived at the container root.
+    /// Files from before `Channel/` lived at the container root. An old
+    /// file is removed only once `Channel/` has a valid copy (moved now, or
+    /// already there); if the move fails it stays for the next launch.
     static func migrateLegacyFiles() {
         guard let container, (try? prepare()) != nil, let directory else { return }
         let fm = FileManager.default
-        for name in [DictationResult.file, KeyboardPresence.file] {
+        let legacy: [(name: String, isValid: (Data) -> Bool)] = [
+            (DictationResult.file, { (try? decoder.decode(DictationResult.self, from: $0)) != nil }),
+            (KeyboardPresence.file, { (try? decoder.decode(KeyboardPresence.self, from: $0)) != nil }),
+        ]
+        for (name, isValid) in legacy {
             let old = container.appendingPathComponent(name)
             guard fm.fileExists(atPath: old.path) else { continue }
-            let new = directory.appendingPathComponent(name)
-            if !fm.fileExists(atPath: new.path) { try? fm.moveItem(at: old, to: new) }
-            try? fm.removeItem(at: old)
-            var url = new
-            try? excludeFromBackup(&url)
+            var new = directory.appendingPathComponent(name)
+            let hasValidCopy = (try? Data(contentsOf: new)).map(isValid) ?? false
+            if !hasValidCopy {
+                do {
+                    if fm.fileExists(atPath: new.path) {
+                        _ = try fm.replaceItemAt(new, withItemAt: old)
+                    } else {
+                        try fm.moveItem(at: old, to: new)
+                    }
+                } catch {
+                    continue
+                }
+            }
+            try? excludeFromBackup(&new)
+            if fm.fileExists(atPath: old.path) { try? fm.removeItem(at: old) }
         }
         for name in ["state.json", "command.json", "consumed.json"] {
             try? fm.removeItem(at: container.appendingPathComponent(name))
         }
+        // The single launch file used before one file per nonce.
+        try? fm.removeItem(at: directory.appendingPathComponent("launch.json"))
     }
 
     private static let encoder: JSONEncoder = {
@@ -315,19 +390,26 @@ nonisolated struct KeyboardCommand: Codable, Equatable, Sendable {
         case start, stop, cancel, end
     }
 
-    /// Commands older than this are dropped unanswered (e.g. after a relaunch).
-    static let lifetime: TimeInterval = 10
+    /// The app acts on a command only this long after it was written, and
+    /// drops it unanswered after that (e.g. after a relaunch). It covers the
+    /// app's heartbeat poll, which picks up a missed Darwin notification.
+    static let lifetime: TimeInterval = SessionChannel.heartbeatInterval + 1.5
+    /// The keyboard waits this long for an answer before it falls back
+    /// (opens the app for a start): by then the app no longer acts on the
+    /// command, so a late start can't run after the fallback.
+    static let answerTimeout: TimeInterval = lifetime + 0.5
 
     var id = UUID()
     var kind: Kind
     var date = Date()
-    /// The session the keyboard saw (nil: none was live).
+    /// The session the keyboard saw. The app acts on a command only if it
+    /// names its current session.
     var sessionID: UUID?
     /// `start`: the id for the new dictation. `stop`/`cancel`: the dictation
     /// to act on; anything else (e.g. an in-app dictation) is left alone.
     var recordingID: UUID?
-    /// `start` and `stop`: the text field asking, so only it inserts the
-    /// result (the one where Stop was tapped wins).
+    /// `stop`: the text field where Stop was tapped, the only one that
+    /// inserts the result automatically.
     var documentID: UUID?
 
     var fileName: String {
@@ -364,20 +446,23 @@ nonisolated struct DictationResult: Codable, Equatable, Sendable {
     var text: String
     var date = Date()
     var source: Source
-    /// The text field to insert into (keyboard dictations): where Stop was
-    /// tapped, or where the dictation started if it ended another way.
+    /// The text field to insert into: where the keyboard's Stop was tapped.
+    /// Nil if the dictation ended another way (length limit, interruption,
+    /// stopped in the app): then it is only offered through "paste last
+    /// dictation".
     var documentID: UUID?
 }
 
-/// Written by the keyboard before it opens `flusso://dictate?nonce=…`.
+/// Written by the keyboard before it opens `flusso://dictate?nonce=…`, as
+/// `Channel/Launch/<nonce>.json`.
 nonisolated struct LaunchToken: Codable, Sendable {
-    static let file = "launch.json"
     static let lifetime: TimeInterval = 30
+
+    static func fileName(_ nonce: UUID) -> String { "\(nonce.uuidString).json" }
 
     var nonce = UUID()
     var date = Date()
     var recordingID = UUID()
-    var documentID: UUID?
 }
 
 /// Written by the keyboard whenever it runs with Full Access, so the app can

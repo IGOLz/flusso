@@ -32,10 +32,13 @@ The app icon is generated from the Android adaptive-icon layers:
 Keyboards can't use the microphone, so Flusso Keyboard asks the app to listen:
 
 1. With Full Access and no session, the keyboard mic writes a one-time launch token
-   (nonce, recording id, text field id) to the App Group and opens
-   `flusso://dictate?nonce=…`. The app starts recording only if the nonce matches and is
-   less than 30 s old (then deletes it); any other `flusso://dictate` shows a
-   "Start dictating?" screen instead. The app activates its audio session (play and
+   (nonce, recording id) to the App Group as `Channel/Launch/<nonce>.json` and opens
+   `flusso://dictate?nonce=…`. The app starts recording only if it consumed that file (an
+   atomic rename that only one caller can win) and the token is less than 30 s old; any
+   other `flusso://dictate` shows a "Start dictating?" screen instead. This launch is the
+   only start that may finish in the background: a start made inside the app (Dictate,
+   Start Dictating, Start Keyboard Session) is dropped if the user leaves before the
+   microphone is up. The app activates its audio session (play and
    record, mixing with other audio, Bluetooth HFP headsets allowed), starts recording,
    and shows "Go back to your app". `KeyboardLaunch.opensContainerApp`
    (`iOS/Shared/SessionChannel.swift`) switches this off: the keyboard then says
@@ -43,16 +46,21 @@ Keyboards can't use the microphone, so Flusso Keyboard asks the app to listen:
 2. While the session is alive (UIBackgroundModes `audio`), the keyboard mic starts and
    stops dictations directly. Everything goes through `Channel/` in the App Group
    container (excluded from backups) plus Darwin notifications: one JSON file per
-   keyboard command (`Channel/Commands`), scoped to the session and recording id and
-   acknowledged by the app in `state.json`; the app refreshes a heartbeat every 3 s and
+   keyboard command (`Channel/Commands`), acknowledged by the app in `state.json`. The app
+   acts on a command only if it names the current session (and, for Stop and Cancel, the
+   current recording) and is less than 4.5 s old, which covers its 3 s poll for a missed
+   notification; the keyboard waits 5 s for the answer, then takes the command file back
+   and falls back (a Start opens the app). The app refreshes a heartbeat every 3 s and
    the keyboard, which re-reads the state every second while visible, resets with an
    error after 10 s without one.
 3. The app transcribes (Silero VAD skip-silence → transcribe.cpp, Parakeet Ultra, automatic
    language detection → the Mac app's text pipeline) and writes the result with its
-   recording id and the `documentIdentifier` of the field where Stop was tapped (iOS gives
-   a field a new identifier after a trip to the app). Only a keyboard showing that field
-   inserts it, after atomically creating `Channel/Claims/<recording id>`, so it is
-   inserted once; the transcript stays for "paste last dictation".
+   recording id and the `documentIdentifier` of the field where the keyboard's Stop was
+   tapped (iOS gives a field a new identifier after a trip to the app). Only a keyboard
+   showing that field inserts it, after atomically creating `Channel/Claims/<recording id>`,
+   so it is inserted once; the transcript stays for "paste last dictation". A dictation that
+   ends without that Stop (length limit, interruption, stopped in the app) has no field: the
+   keyboard says "Dictation ready: tap the paste button" instead of inserting it.
 4. A dictation stops and transcribes by itself at 10 minutes. After the idle timeout
    (1/5/15/60 min, default 5) the engine stops, the session ends, and the microphone
    indicator turns off. A Live Activity shows the session with an End button; its stale
@@ -79,6 +87,7 @@ SpokenNumbers,Snippets,CustomDictionary,Languages,Log}.swift`,
 | `-FlussoTranscribeWAV <path>` | DEBUG | After the model loads, transcribes a 16 kHz mono 16-bit WAV through the full pipeline and prints `FLUSSO_TRANSCRIPT: …` and `FLUSSO_TRANSCRIPT_STATS: …` to stdout. Relative paths resolve against the app's Documents folder. |
 | `-FlussoFakeMicWAV <path>` | DEBUG | Dictations (in-app and from the keyboard) use this WAV instead of the microphone; no input device is opened (the simulator's audio input can hang). For keyboard cold starts (the app launched by the URL) set it as a persistent default in the app's preferences. |
 | `-FlussoMaxRecordingSeconds <s>` | DEBUG | Shortens the 10-minute dictation limit, to test the automatic stop. |
+| `-FlussoAudioStartDelay <s>` | DEBUG | Slows every microphone start, to test leaving the app while it starts. |
 | `-sessionTimeout <minutes>` | all | Overrides the session timeout setting for this launch (UserDefaults argument domain). |
 
 Example (simulator):

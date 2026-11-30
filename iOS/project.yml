@@ -61,7 +61,7 @@ targets:
         LSApplicationCategoryType: public.app-category.productivity
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
-        NSMicrophoneUsageDescription: Flusso listens only while you dictate and transcribes on your iPhone. Audio never leaves your device.
+        NSMicrophoneUsageDescription: "Flusso uses the microphone to transcribe what you dictate, on your iPhone. When you dictate from the Flusso Keyboard, the microphone stays on in the background until the dictation session ends; audio outside a dictation is discarded and never uploaded."
         NSSupportsLiveActivities: true
         UIBackgroundModes: [audio]
         UILaunchScreen:

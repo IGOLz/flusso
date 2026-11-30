@@ -111,10 +111,10 @@ final class AppModel {
         showOnboarding = true
     }
 
-    /// `flusso://dictate?nonce=…`. The microphone starts only if the nonce
-    /// matches the one Flusso Keyboard just wrote to the App Group (fresh,
-    /// single use); any other caller gets the session screen with a Start
-    /// button.
+    /// `flusso://dictate?nonce=…`. The microphone starts only if this call
+    /// consumed the nonce file Flusso Keyboard just wrote to the App Group
+    /// (fresh, single use); any other caller gets the session screen with a
+    /// Start button.
     func handle(url: URL, appWasActive: Bool) {
         guard url.scheme == SessionChannel.urlScheme else { return }
         switch url.host() {
@@ -123,8 +123,7 @@ final class AppModel {
             let nonce = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                 .queryItems?.first { $0.name == "nonce" }?.value.flatMap(UUID.init(uuidString:))
             if let token = SessionChannel.consumeLaunchToken(nonce: nonce) {
-                session.openedFromKeyboard(appWasActive: appWasActive, recordingID: token.recordingID,
-                                           documentID: token.documentID)
+                session.openedFromKeyboard(appWasActive: appWasActive, recordingID: token.recordingID)
             } else {
                 Log.session.info("Dictation link without a valid keyboard nonce")
                 session.openedWithoutToken()

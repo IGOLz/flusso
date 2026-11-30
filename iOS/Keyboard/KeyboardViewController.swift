@@ -21,16 +21,11 @@ final class KeyboardViewController: UIInputViewController {
     /// session that went silent (app killed or suspended).
     private var refreshTimer: Timer?
 
-    /// A command the app hasn't acknowledged yet.
-    private struct Pending {
-        var commandID: UUID
-        var kind: KeyboardCommand.Kind
-        var sent = Date()
-    }
-    private var pending: Pending?
+    /// A command the app hasn't acknowledged yet. Unanswered after
+    /// `KeyboardCommand.answerTimeout`, it is taken back (the app no longer
+    /// acts on it by then) and the keyboard falls back.
+    private var pending: KeyboardCommand?
     private var pendingTimeout: Task<Void, Never>?
-    /// The app didn't answer a start this fast: it isn't running a session.
-    private let ackTimeout: TimeInterval = 1.5
 
     /// The bar showed a dictation in progress (listening or transcribing).
     private var wasBusy = false
@@ -211,7 +206,7 @@ final class KeyboardViewController: UIInputViewController {
     /// Follows up on the command we sent: acknowledged, or no answer.
     private func checkPending() {
         guard let pending else { return }
-        if let ack = state.ack(for: pending.commandID) {
+        if let ack = state.ack(for: pending.id) {
             clearPending()
             switch ack.outcome {
             case .accepted:
@@ -221,8 +216,9 @@ final class KeyboardViewController: UIInputViewController {
             case .rejected:
                 if let reason = ack.reason { showMessage(reason, seconds: 3) }
             }
-        } else if Date().timeIntervalSince(pending.sent) >= ackTimeout {
+        } else if Date().timeIntervalSince(pending.date) >= KeyboardCommand.answerTimeout {
             clearPending()
+            SessionChannel.withdraw(pending)
             if pending.kind == .start {
                 // Killed, or the session just ended: start a new one.
                 startSessionInApp()
@@ -260,6 +256,11 @@ final class KeyboardViewController: UIInputViewController {
             case .transcribing: mode = .transcribing(note: state.notice)
             case .error: mode = .message(state.message ?? "Something went wrong")
             }
+        } else if state.phase == .error, let message = state.message,
+                  Date().timeIntervalSince(state.heartbeat) < SessionChannel.heartbeatTolerance {
+            // A start that failed before any session existed (e.g. the
+            // microphone was taken while starting).
+            mode = .message(message)
         } else {
             mode = .ready(sessionLive: false)
         }
@@ -290,7 +291,7 @@ final class KeyboardViewController: UIInputViewController {
             break
         case .idle, .error:
             guard pending == nil else { return }
-            send(.start, recordingID: UUID(), documentID: textDocumentProxy.documentIdentifier)
+            send(.start, recordingID: UUID())
         }
     }
 
@@ -309,10 +310,10 @@ final class KeyboardViewController: UIInputViewController {
             showMessage("Can't reach Flusso: \(error.localizedDescription)", seconds: 5)
             return
         }
-        pending = Pending(commandID: command.id, kind: kind)
+        pending = command
         pendingTimeout?.cancel()
-        pendingTimeout = Task { [weak self, ackTimeout] in
-            try? await Task.sleep(for: .seconds(ackTimeout))
+        pendingTimeout = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(KeyboardCommand.answerTimeout))
             guard let self, !Task.isCancelled else { return }
             self.stateChanged()
         }
@@ -326,14 +327,17 @@ final class KeyboardViewController: UIInputViewController {
             showMessage("Open Flusso to start dictating", seconds: 5)
             return
         }
-        let token = LaunchToken(documentID: textDocumentProxy.documentIdentifier)
+        let token = LaunchToken()
         do {
-            try SessionChannel.save(token, to: LaunchToken.file)
+            try SessionChannel.saveLaunchToken(token)
         } catch {
             showMessage("Can't reach Flusso: \(error.localizedDescription)", seconds: 5)
             return
         }
-        openApp(SessionChannel.dictateURL(nonce: token.nonce))
+        if !openApp(SessionChannel.dictateURL(nonce: token.nonce)) {
+            SessionChannel.removeLaunchToken(token.nonce)
+            showMessage("Open Flusso to start dictating", seconds: 4)
+        }
     }
 
     /// Inserts a finished keyboard dictation once: only in the text field
@@ -399,7 +403,7 @@ final class KeyboardViewController: UIInputViewController {
     /// UIApplication object and call `open(_:options:completionHandler:)`
     /// through the runtime (the method is unavailable to extension code at
     /// compile time). Switched off with `KeyboardLaunch.opensContainerApp`.
-    private func openApp(_ url: URL) {
+    private func openApp(_ url: URL) -> Bool {
         var responder: UIResponder? = self
         while let current = responder {
             if current.isKind(of: UIApplication.self) {
@@ -408,13 +412,12 @@ final class KeyboardViewController: UIInputViewController {
                     typealias Open = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, AnyObject?) -> Void
                     let open = unsafeBitCast(method_getImplementation(method), to: Open.self)
                     open(current, selector, url as NSURL, NSDictionary(), nil)
-                    return
+                    return true
                 }
             }
             responder = current.next
         }
-        SessionChannel.remove(LaunchToken.file)
-        showMessage("Open Flusso to start dictating", seconds: 4)
+        return false
     }
 }
 

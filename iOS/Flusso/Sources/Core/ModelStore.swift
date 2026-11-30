@@ -44,9 +44,17 @@ final class ModelStore {
 
     nonisolated static var fileURL: URL { directory.appending(path: fileName) }
     nonisolated private static var resumeDataURL: URL { directory.appending(path: "download.resume") }
-    /// Written (with the staged file) before a finished download is
-    /// acknowledged, so a relaunch can verify and install it.
-    nonisolated static var pendingInstallURL: URL { directory.appending(path: "pending-install.json") }
+    /// The single record used before one record per task.
+    nonisolated private static var legacyPendingInstallURL: URL { directory.appending(path: "pending-install.json") }
+    nonisolated private static let pendingSuffix = ".pending.json"
+
+    /// Written next to a task's staged file (`staged-<generation>-<task>.gguf`
+    /// → `staged-<generation>-<task>.pending.json`) before the finished
+    /// download is acknowledged, so a relaunch can verify and install it.
+    /// One record per task: cleaning up one task never touches another's.
+    nonisolated static func pendingRecordURL(for staged: URL) -> URL {
+        directory.appending(path: staged.deletingPathExtension().lastPathComponent + pendingSuffix)
+    }
     nonisolated static let generationKey = "modelDownloadGeneration"
 
     /// Called on the main actor when a verified model is in place.
@@ -75,13 +83,14 @@ final class ModelStore {
         if FileManager.default.fileExists(atPath: Self.fileURL.path) {
             state = .ready
         }
+        // Before the session exists, so no delegate callback races it.
+        resumePendingInstall()
         delegate.owner = self
         let config = URLSessionConfiguration.background(withIdentifier: Self.sessionID)
         config.isDiscretionary = false
         config.sessionSendsLaunchEvents = true
         config.allowsCellularAccess = true
         session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
-        resumePendingInstall()
         // Reattach to a download that continued while the app wasn't running.
         let current = generation
         session.getAllTasks { tasks in
@@ -227,7 +236,7 @@ final class ModelStore {
         state = .downloading(received: received, total: total > 0 ? total : Self.sizeBytes)
     }
 
-    /// The delegate already moved the file to `staged` and wrote the
+    /// The delegate already moved the file to `staged` and wrote its
     /// pending-install record.
     fileprivate func downloaded(to staged: URL, generation: Int) {
         guard generation == self.generation, state != .ready else {
@@ -268,18 +277,33 @@ final class ModelStore {
 
     // MARK: - Verification and installation
 
-    /// A download that finished while the app was being suspended or killed.
+    /// Downloads that finished while the app was being suspended or killed:
+    /// the current generation's is verified, anything else is removed.
     private func resumePendingInstall() {
-        guard let data = try? Data(contentsOf: Self.pendingInstallURL),
-              let record = try? JSONDecoder().decode(PendingInstall.self, from: data) else { return }
-        let staged = Self.directory.appending(path: record.file)
-        guard state != .ready, record.generation == generation,
-              FileManager.default.fileExists(atPath: staged.path) else {
-            Self.removeStagedFiles()
-            return
+        let fm = FileManager.default
+        try? fm.removeItem(at: Self.legacyPendingInstallURL)
+        guard let files = try? fm.contentsOfDirectory(at: Self.directory, includingPropertiesForKeys: nil) else { return }
+        var toVerify: URL?
+        for file in files where file.lastPathComponent.hasSuffix(Self.pendingSuffix) {
+            let record = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(PendingInstall.self, from: $0) }
+            // The record names its staged file (a plain file name).
+            let staged = record.map { Self.directory.appending(path: URL(filePath: $0.file).lastPathComponent) }
+            if let record, let staged, toVerify == nil, state != .ready, record.generation == generation,
+               Self.pendingRecordURL(for: staged).lastPathComponent == file.lastPathComponent,
+               fm.fileExists(atPath: staged.path) {
+                toVerify = staged
+            } else {
+                try? fm.removeItem(at: file)
+            }
         }
+        // Staged files without a record to verify are leftovers.
+        for file in files where file.lastPathComponent.hasPrefix("staged-") && file.pathExtension == "gguf"
+            && file.lastPathComponent != toVerify?.lastPathComponent {
+            try? fm.removeItem(at: file)
+        }
+        guard let toVerify else { return }
         Log.models.info("Resuming the verification of a finished download")
-        verify(staged)
+        verify(toVerify)
     }
 
     private func verify(_ staged: URL) {
@@ -361,16 +385,16 @@ final class ModelStore {
         }
     }
 
+    /// This task's record only (records are per task).
     nonisolated private static func removePendingRecord(for staged: URL) {
-        guard let data = try? Data(contentsOf: pendingInstallURL),
-              let record = try? JSONDecoder().decode(PendingInstall.self, from: data),
-              record.file == staged.lastPathComponent else { return }
-        try? FileManager.default.removeItem(at: pendingInstallURL)
+        try? FileManager.default.removeItem(at: pendingRecordURL(for: staged))
     }
 
+    /// Every staged file and record (cancel, delete): all of them belong to
+    /// generations that are now stale.
     nonisolated private static func removeStagedFiles() {
         let fm = FileManager.default
-        try? fm.removeItem(at: pendingInstallURL)
+        try? fm.removeItem(at: legacyPendingInstallURL)
         guard let files = try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) else { return }
         for file in files where file.lastPathComponent.hasPrefix("staged-") || file.lastPathComponent == "download.tmp" {
             try? fm.removeItem(at: file)
@@ -422,7 +446,7 @@ nonisolated private final class DownloadDelegate: NSObject, URLSessionDownloadDe
             try? fm.removeItem(at: staged)
             try fm.moveItem(at: location, to: staged)
             let record = ModelStore.PendingInstall(file: staged.lastPathComponent, generation: generation)
-            try JSONEncoder().encode(record).write(to: ModelStore.pendingInstallURL, options: .atomic)
+            try JSONEncoder().encode(record).write(to: ModelStore.pendingRecordURL(for: staged), options: .atomic)
         } catch {
             Task { @MainActor in self.owner?.failed(error, resumeData: nil, generation: generation) }
             return
