@@ -1,0 +1,34 @@
+# Run from iOS/ after `. ~/.store-publishing/env.sh` and
+# `python3 ../store/scripts/make-fastlane.py` (generates fastlane/metadata and screenshots).
+# The App Review phone number goes in fastlane/metadata/review_information/phone_number.txt
+# (generated folder, not committed).
+default_platform(:ios)
+
+platform :ios do
+  before_all do
+    app_store_connect_api_key(
+      key_id: ENV["APP_STORE_CONNECT_API_KEY_KEY_ID"],
+      issuer_id: ENV["APP_STORE_CONNECT_API_KEY_ISSUER_ID"],
+      key_filepath: ENV["APP_STORE_CONNECT_API_KEY_KEY_FILEPATH"]
+    )
+  end
+
+  desc "Metadata (EN + IT), screenshots and review information, no binary, no submission"
+  lane :metadata do
+    deliver(skip_binary_upload: true, submit_for_review: false, force: true,
+            overwrite_screenshots: true, run_precheck_before_submit: false,
+            metadata_path: "fastlane/metadata", screenshots_path: "fastlane/screenshots")
+  end
+
+  desc "Submit the latest uploaded build for review"
+  lane :submit do
+    deliver(skip_binary_upload: true, skip_metadata: true, skip_screenshots: true,
+            submit_for_review: true, automatic_release: false, force: true,
+            submission_information: {
+              export_compliance_uses_encryption: false,
+              add_id_info_uses_idfa: false,
+              content_rights_contains_third_party_content: true,
+              content_rights_has_rights: true
+            })
+  end
+end

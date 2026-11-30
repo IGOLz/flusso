@@ -1,0 +1,26 @@
+# Run from Android/ after `. ~/.store-publishing/env.sh` and
+# `python3 ../store/scripts/make-fastlane.py` (generates fastlane/metadata).
+default_platform(:android)
+
+AAB = "app/build/outputs/bundle/release/app-release.aab"
+
+platform :android do
+  desc "Store listing (EN + IT texts, icon, feature graphic, screenshots), no binary"
+  lane :listing do
+    supply(skip_upload_aab: true, skip_upload_apk: true, skip_upload_changelogs: true,
+           metadata_path: "fastlane/metadata/android")
+  end
+
+  desc "Upload the release AAB to a track (default: internal) with the listing"
+  lane :release do |options|
+    gradle(task: "bundleRelease")
+    supply(aab: AAB, track: options[:track] || "internal", release_status: options[:status] || "completed",
+           metadata_path: "fastlane/metadata/android", skip_upload_apk: true)
+  end
+
+  desc "Promote the internal release to production"
+  lane :production do
+    supply(track: "internal", track_promote_to: "production", skip_upload_aab: true, skip_upload_apk: true,
+           skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true)
+  end
+end
