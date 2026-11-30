@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flusso Privacy Policy</title>
+<meta name="description" content="Flusso transcribes your voice on your device. It collects no data.">
+<link rel="icon" href="icon.png">
+<style>
+  :root {
+    --bg: #f6f5fb; --card: #ffffff; --text: #16151f; --muted: #5e5c70; --accent: #5b4cf0; --line: #e2e0ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f0e16; --card: #1a1924; --text: #f2f1f8; --muted: #a9a7bc; --accent: #a99cff; --line: #2e2d3c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 16px 64px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  header img { width: 52px; height: 52px; border-radius: 14px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0; letter-spacing: -0.02em; }
+  h2 { font-size: 20px; margin: 32px 0 8px; }
+  p, li { color: var(--text); }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; margin: 20px 0; }
+  .lang { display: inline-block; margin: 8px 0 0; color: var(--accent); text-decoration: none; font-weight: 600; }
+  a { color: var(--accent); }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 48px 0; }
+  ul { padding-left: 22px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.png" alt="">
+    <h1>Flusso Privacy Policy</h1>
+  </header>
+  <p class="muted">Effective 30 November 2026 · Applies to Flusso for Android, iOS and macOS</p>
+  <a class="lang" href="#italiano">Leggi in italiano ↓</a>
+
+  <div class="card">
+    <strong>In short:</strong> Flusso turns your voice into text on your device. Flusso never uploads your voice, your text or your settings. It has no accounts, servers, ads, analytics or trackers, and the developer receives no data about you.
+  </div>
+
+  <h2>Who we are</h2>
+  <p>Flusso is a free, open-source app made by Alessandro Craciun, an independent developer. The full source code is public at <a href="https://github.com/IGOLz/flusso">github.com/IGOLz/flusso</a>. For any question about privacy, write to the developer email shown on Flusso's Google Play or App Store page (private), or open a public issue at <a href="https://github.com/IGOLz/flusso/issues">github.com/IGOLz/flusso/issues</a>. Messages you send are used only to reply to you.</p>
+
+  <h2>What Flusso does with your data</h2>
+  <ul>
+    <li><strong>Microphone.</strong> Flusso records audio only while you dictate (on Android, from your tap on the Flusso bubble or the Dictate button to the next tap; on iOS, while a dictation session you started is active). The audio is transcribed on your device and then discarded. It is never saved to a file, except for the macOS app's optional History recordings, which stay on your Mac.</li>
+    <li><strong>Transcribed text.</strong> The text goes into the field you chose. What happens to it there depends on that app (for example, a message app sends it when you tap Send). If History is on (it is by default), each dictation is saved on your device, in Flusso's private storage, with its date and length, so you can copy it later. Turning History off stops new dictations from being saved; existing ones stay until you clear them. History is excluded from cloud backups.</li>
+    <li><strong>Clipboard (Android).</strong> A few apps don't accept text from other apps directly. For those, Flusso puts the dictation on the clipboard and pastes it, so it stays on the clipboard afterwards, like any copied text. When you tap Copy or Share, the text goes where you choose.</li>
+    <li><strong>Accessibility (Android only).</strong> The Flusso bubble uses Android's Accessibility service to detect when a text field is selected and the keyboard is open, to read that field's text and cursor position only to insert your words in the right place, and to write the dictated text into it after you tap the bubble. Flusso does not collect, store or share anything it reads this way, never reads password fields, and doesn't act on its own.</li>
+    <li><strong>Keyboard (iOS only).</strong> The Flusso Keyboard types the keys you press and inserts your dictations. It does not record or store what you type. "Allow Full Access" is needed only so the keyboard can exchange dictations with the Flusso app on your iPhone, through a container shared by the two on your device (it holds the latest dictation and the session status); nothing is sent over the network.</li>
+    <li><strong>Dictation sessions (iOS only).</strong> iOS doesn't let keyboards use the microphone, so the Flusso app records for the keyboard. When you start a session, the microphone stays on in the background (iOS shows its microphone indicator) until the session ends on its own after the idle time you choose, or you end it. Audio outside a dictation is discarded immediately and never transcribed or saved.</li>
+    <li><strong>Settings, dictionary and snippets.</strong> Saved on your device only.</li>
+  </ul>
+
+  <h2>Network connections</h2>
+  <p>Flusso connects to the internet for one thing: downloading the speech model (about 740 MB) from Hugging Face, when you tap Download. On the Mac you can also choose other speech models or an optional text-formatting model, downloaded the same way. Like any download, Hugging Face receives your IP address and basic technical information about the request, under <a href="https://huggingface.co/privacy">its privacy policy</a>. Flusso sends nothing else, and the developer never receives this information. The macOS app also checks GitHub for app updates.</p>
+
+  <h2>What Flusso does not do</h2>
+  <ul>
+    <li>No account, sign-in or personal profile.</li>
+    <li>No analytics, crash reporting, advertising or tracking SDKs.</li>
+    <li>No sale or sharing of data with anyone, because no data is collected.</li>
+  </ul>
+
+  <h2>Children</h2>
+  <p>Flusso is not directed at children and collects no data from anyone, including children.</p>
+
+  <h2>Your rights</h2>
+  <p>Since all data stays on your device, you have full control: delete your history in the app, or uninstall Flusso to remove everything it stored. If you live in the EU or UK, you have rights under the GDPR; as the developer holds no personal data about you, there is nothing to access, correct or delete on our side.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the new version will be published on this page with a new date. Material changes will also be noted in the app's release notes.</p>
+
+  <hr id="italiano">
+
+  <h1>Informativa sulla privacy di Flusso</h1>
+  <p class="muted">In vigore dal 30 novembre 2026 · Vale per Flusso su Android, iOS e macOS</p>
+
+  <div class="card">
+    <strong>In breve:</strong> Flusso trasforma la tua voce in testo sul tuo dispositivo. Flusso non carica mai online la tua voce, i tuoi testi o le tue impostazioni. Non ha account, server, pubblicità, analisi statistiche o tracciamenti, e lo sviluppatore non riceve alcun dato su di te.
+  </div>
+
+  <h2>Chi siamo</h2>
+  <p>Flusso è un'app gratuita e open source, creata da Alessandro Craciun, sviluppatore indipendente. Il codice è pubblico su <a href="https://github.com/IGOLz/flusso">github.com/IGOLz/flusso</a>. Per domande sulla privacy, scrivi all'email dello sviluppatore indicata nella pagina di Flusso su Google Play o App Store (in privato), oppure apri una segnalazione pubblica su <a href="https://github.com/IGOLz/flusso/issues">github.com/IGOLz/flusso/issues</a>. I messaggi che invii vengono usati solo per risponderti.</p>
+
+  <h2>Cosa fa Flusso con i tuoi dati</h2>
+  <ul>
+    <li><strong>Microfono.</strong> Flusso registra solo mentre detti (su Android, dal tocco sulla bolla di Flusso o sul pulsante Dettatura fino al tocco successivo; su iOS, mentre è attiva una sessione di dettatura avviata da te). L'audio viene trascritto sul dispositivo e poi eliminato. Non viene mai salvato in un file, tranne le registrazioni facoltative della Cronologia nell'app per macOS, che restano sul tuo Mac.</li>
+    <li><strong>Testo trascritto.</strong> Il testo va nel campo che hai scelto. Cosa succede dopo dipende da quell'app (per esempio, un'app di messaggi lo invia quando tocchi Invia). Se la Cronologia è attiva (lo è in partenza), ogni dettatura viene salvata sul dispositivo, nello spazio privato di Flusso, con data e durata, così puoi copiarla in seguito. Disattivando la Cronologia le nuove dettature non vengono più salvate; quelle esistenti restano finché non le cancelli. La Cronologia è esclusa dai backup sul cloud.</li>
+    <li><strong>Appunti (Android).</strong> Alcune app non accettano testo direttamente da altre app. In quei casi Flusso mette la dettatura negli appunti e la incolla, quindi resta negli appunti come qualsiasi testo copiato. Quando tocchi Copia o Condividi, il testo va dove scegli tu.</li>
+    <li><strong>Accessibilità (solo Android).</strong> La bolla di Flusso usa il servizio di Accessibilità di Android per capire quando è selezionato un campo di testo e la tastiera è aperta, per leggere il testo del campo e la posizione del cursore al solo scopo di inserire le tue parole nel punto giusto, e per scrivere il testo dettato dopo che tocchi la bolla. Flusso non raccoglie, non salva e non condivide nulla di ciò che legge in questo modo, non legge mai i campi password e non agisce da solo.</li>
+    <li><strong>Tastiera (solo iOS).</strong> La tastiera Flusso scrive i tasti che premi e inserisce le dettature. Non registra e non salva ciò che scrivi. L'"Accesso completo" serve solo per scambiare le dettature con l'app Flusso sul tuo iPhone, tramite uno spazio condiviso tra le due sul dispositivo (contiene l'ultima dettatura e lo stato della sessione); nulla viene inviato in rete.</li>
+    <li><strong>Sessioni di dettatura (solo iOS).</strong> iOS non permette alle tastiere di usare il microfono, quindi è l'app Flusso a registrare per la tastiera. Quando avvii una sessione, il microfono resta attivo in background (iOS mostra il suo indicatore) finché la sessione non si chiude da sola dopo il tempo di inattività che scegli, o finché non la chiudi tu. L'audio fuori dalla dettatura viene scartato subito, senza trascriverlo né salvarlo.</li>
+    <li><strong>Impostazioni, dizionario e snippet.</strong> Salvati solo sul dispositivo.</li>
+  </ul>
+
+  <h2>Connessioni di rete</h2>
+  <p>Flusso si collega a internet per un solo motivo: scaricare il modello vocale (circa 740 MB) da Hugging Face, quando tocchi Scarica. Sul Mac puoi scegliere anche altri modelli vocali o un modello facoltativo per la formattazione del testo, scaricati allo stesso modo. Come in ogni download, Hugging Face riceve il tuo indirizzo IP e informazioni tecniche di base sulla richiesta, secondo la <a href="https://huggingface.co/privacy">sua informativa</a>. Flusso non invia nient'altro, e lo sviluppatore non riceve mai queste informazioni. L'app per macOS controlla anche gli aggiornamenti su GitHub.</p>
+
+  <h2>Cosa Flusso non fa</h2>
+  <ul>
+    <li>Nessun account, accesso o profilo personale.</li>
+    <li>Nessun SDK di analisi, segnalazione degli arresti anomali, pubblicità o tracciamento.</li>
+    <li>Nessuna vendita o condivisione di dati, perché nessun dato viene raccolto.</li>
+  </ul>
+
+  <h2>Minori</h2>
+  <p>Flusso non è rivolta ai minori e non raccoglie dati da nessuno, minori compresi.</p>
+
+  <h2>I tuoi diritti</h2>
+  <p>Dato che tutti i dati restano sul tuo dispositivo, il controllo è completamente tuo: cancella la cronologia nell'app, oppure disinstalla Flusso per rimuovere tutto ciò che ha salvato. Se vivi nell'UE o nel Regno Unito, hai i diritti previsti dal GDPR; poiché lo sviluppatore non conserva dati personali che ti riguardano, non c'è nulla da consultare, correggere o cancellare da parte nostra.</p>
+
+  <h2>Modifiche</h2>
+  <p>Se questa informativa cambia, la nuova versione sarà pubblicata su questa pagina con una nuova data. Le modifiche importanti saranno indicate anche nelle note di rilascio dell'app.</p>
+</main>
+</body>
+</html>

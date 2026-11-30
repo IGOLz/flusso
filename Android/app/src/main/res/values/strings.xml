@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Flusso</string>
+    <string name="accessibility_summary">Dictate in any app with the bubble above the keyboard</string>
+    <string name="accessibility_description">Flusso shows a bubble above the keyboard when a text field is selected. Tap it, speak, and tap it again: Flusso transcribes on your phone and writes the text into that field.\n\nTo do this, Flusso detects the selected text field and reads its text and cursor position, only to place your words. It never reads password fields. Nothing it reads is collected, stored or shared, and Flusso sends nothing off your phone.</string>
+</resources>

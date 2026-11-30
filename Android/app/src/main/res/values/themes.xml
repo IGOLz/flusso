@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window theme only: the UI is Jetpack Compose (ui/Theme.kt). -->
+    <style name="Theme.Flusso" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#5B4CF0</item>
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
