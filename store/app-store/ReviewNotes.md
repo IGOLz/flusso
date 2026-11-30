@@ -19,7 +19,7 @@ WHY FULL ACCESS
 Full Access is used only so the keyboard and the Flusso app can exchange the dictation through their shared App Group container on the device. Nothing is sent over the network. Typing works without Full Access.
 
 WHY BACKGROUND AUDIO
-The session keeps the microphone input running in the background so the user can dictate repeatedly from the keyboard without reopening the app each time. This is the purpose described in the microphone permission text. Audio is used only between the user's taps on the keyboard microphone; everything else is discarded immediately and never transcribed or saved. The orange microphone indicator is always visible, a Live Activity shows the session with an End button, and the session ends automatically after the idle time the user chooses (1, 5, 15 or 60 minutes; 5 by default).
+The session keeps the microphone input running in the background so the user can dictate repeatedly from the keyboard without reopening the app each time. This is the purpose described in the microphone permission text. Audio is used only between the user's taps on the keyboard microphone; everything else is discarded immediately and never transcribed or saved. The orange microphone indicator is always visible, if Live Activities are enabled a Live Activity shows the session with an End button, and the session ends automatically after the idle time the user chooses (1, 5, 15 or 60 minutes; 5 by default).
 ```
 
 ## If App Review objects

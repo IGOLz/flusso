@@ -5,17 +5,15 @@
 - Primary language: **English (U.S.)** · Bundle ID: **dev.igol.flusso** · SKU: **flusso-ios**
 - User access: Full access
 
-The Apple Developer account must have these identifiers (Certificates, Identifiers & Profiles), all with the **App Groups** capability and the group `group.dev.igol.flusso`:
-- `dev.igol.flusso` (app)
-- `dev.igol.flusso.keyboard` (keyboard extension)
-- the widget extension ID listed in `iOS/project.yml` (Live Activity)
-Automatic signing in Xcode creates them on the first archive if the account allows it.
+The Apple Developer account needs these identifiers (Certificates, Identifiers & Profiles); automatic signing in Xcode creates them on the first archive if the account allows it:
+- `dev.igol.flusso` (app) and `dev.igol.flusso.keyboard` (keyboard extension), both with the **App Groups** capability and the group `group.dev.igol.flusso`
+- `dev.igol.flusso.widgets` (Live Activity extension)
 
 ## App Information
 - Subtitle, description, keywords, promotional text: `listing.md` (EN + IT).
 - Category: **Productivity** (primary), **Utilities** (secondary).
 - Content rights: **Yes, it contains, shows or accesses third-party content, and I have the necessary rights** (the speech model is downloaded from Hugging Face under CC BY 4.0; attribution in Settings → Licenses).
-- Age rating questionnaire: answer **None/No** to every item (no violence, sexual content, profanity, drugs, gambling, horror, medical information, user-generated content, unrestricted web access, chat, location sharing, ads, contests). Expected result: **4+**.
+- Age rating questionnaire: **None/No** for every content item (violence, sexual content, profanity, drugs, gambling, horror, medical information, contests). No parental controls, age assurance, in-app messaging, unrestricted web access, ads or broadly distributed user-generated content: transcripts stay on the device unless the user exports them through the system share sheet. Expected result: **4+**.
 
 ## Pricing and Availability
 Free · all countries and regions · available on Apple silicon Macs: **No** (the keyboard flow needs an iPhone; uncheck "Make this app available" for Mac and Vision Pro).
@@ -23,7 +21,7 @@ Free · all countries and regions · available on Apple silicon Macs: **No** (th
 ## App Privacy
 - Privacy Policy URL: `https://igolz.github.io/flusso/privacy.html`
 - Data collection: **"No, we do not collect data from this app"** → label **Data Not Collected**.
-  Basis: audio and text are processed on the device; history and settings stay in the app container; the keyboard and the app exchange data only through the on-device App Group; no analytics, crash reporting or third-party SDKs; the only network request is the user-initiated model download from Hugging Face, which carries no user data.
+  Basis: audio and text are processed on the device; history and settings stay in the app container; the keyboard and the app exchange data only through the on-device App Group; no analytics, crash reporting or third-party SDKs. The only network request is the user-initiated model download from Hugging Face: it sends no audio, transcripts or settings; Hugging Face and its CDN receive the IP address and request metadata as the file host, and no Hugging Face code is integrated in the app.
 - Tracking: **No**.
 
 ## Accessibility Nutrition Labels (optional, recommended)
@@ -33,11 +31,11 @@ Declare only what was verified on a device: **Dark Interface** (yes), **Larger T
 `ITSAppUsesNonExemptEncryption = NO` is set in Info.plist: the app uses only Apple's HTTPS. No questions are asked at upload.
 
 ## EU Digital Services Act
-Business → Trader status: see `store/legal/LegalReview.md` §4.4 (recommended: not a trader, owner's decision).
+Business → Trader status: the account holder decides, see `store/legal/LegalReview.md` §4.4. Use the same answer on both stores.
 
 ## Version 1.0.0
-- What's New: `listing.md`.
-- Screenshots: `screenshots/6.9-en/`, `screenshots/6.9-it/` (1320×2868) and `screenshots/6.5-en/`, `screenshots/6.5-it/` (1284×2778). No iPad (iPhone-only app).
+- What's New: not shown for the first version.
+- Screenshots: `store/graphics/app-store/6.9-en/` and `6.9-it/` (1320×2868, required); `6.5-en/` and `6.5-it/` (1284×2778, optional when the 6.9" set is supplied). No iPad set (iPhone-only build).
 - App icon: from the build (1024 px asset in the app).
 - Sign-in required: **No**.
 - App Review contact: the account holder's name, phone and email.

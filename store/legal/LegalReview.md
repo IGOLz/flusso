@@ -5,7 +5,7 @@ Questa è una verifica tecnica di conformità, non una consulenza legale. È sta
 
 ## Esito
 
-**Quello che fa Flusso è legale.** Trascrivere la voce dell'utente sul suo dispositivo, con software e modelli open source usati secondo le loro licenze, non pone problemi. **La pubblicazione è possibile, a queste condizioni** (tutte già soddisfatte nel codice, tranne quelle marcate *da fare*):
+**Non sono emersi ostacoli legali.** Trascrivere la voce dell'utente sul suo dispositivo, con software e modelli open source usati secondo le loro licenze, non pone problemi noti. La pubblicazione resta soggetta alle verifiche di conformità qui sotto e alla revisione dei due store, **a queste condizioni** (tutte già soddisfatte nel codice, tranne quelle marcate *da fare*):
 
 1. Attribuzioni complete delle licenze open source e del modello (CC BY 4.0) dentro le app.
 2. Android: informativa sull'Accessibilità separata, con consenso esplicito; servizio inattivo finché l'utente non ha accettato; dichiarazione in Play Console con video (*da fare*, al caricamento).
@@ -96,7 +96,7 @@ Google non considera "accessibility tool" un assistente vocale generico rivolto 
 
 - **Account personale creato dopo il 13/11/2023:** serve un test chiuso con almeno 12 tester per 14 giorni consecutivi prima di chiedere l'accesso alla produzione (gli account organizzazione con D-U-N-S ne sono esenti).
 - **Data safety:** "Nessun dato raccolto, nessun dato condiviso". Motivazione per ogni flusso in `AppContent.md`: l'elaborazione sul dispositivo non è "raccolta"; inserimento, incolla e condivisione sono trasferimenti avviati dall'utente e attesi (esclusi dalla definizione); il download del modello non contiene dati dell'utente (l'IP lo riceve Hugging Face come host, non lo sviluppatore).
-- **Stato di trader (DSA, UE):** da dichiarare (obbligatorio da novembre 2026). Elementi a favore di "non trader": app gratuita, senza pubblicità né acquisti, pubblicata da un privato. Elemento da considerare: il repository GitHub ha link di sponsorizzazione (GitHub Sponsors, PayPal) per l'app Mac. La scelta spetta al titolare; se si dichiara trader, nome, indirizzo, email e telefono diventano pubblici nell'UE.
+- **Stato di trader (DSA, UE):** da dichiarare (obbligatorio da novembre 2026). Il titolare dell'account deve valutare se la distribuzione di Flusso rientra nella sua attività commerciale, imprenditoriale o professionale. Elementi da considerare: app gratuita, senza pubblicità né acquisti, pubblicata da un privato; il repository GitHub ha link di sponsorizzazione (GitHub Sponsors, PayPal) per l'app Mac. Se si dichiara trader, nome, indirizzo, email e telefono diventano pubblici nell'UE.
 - **Classificazione dei contenuti:** risultato atteso del questionario PEGI 3 / Everyone. **Pubblico:** 13+. **Pubblicità e acquisti:** no.
 
 ### 4.5 Pagamenti

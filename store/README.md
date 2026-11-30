@@ -10,17 +10,17 @@ Everything needed to publish **Flusso for Android** (Google Play) and **Flusso f
 | `google-play/listing.md` | Play listing texts, en-US + it-IT, with character counts checked |
 | `google-play/AppContent.md` | Every Play Console "App content" form, the foreground service declaration, release plan |
 | `google-play/AccessibilityDeclaration.md` | Accessibility API declaration answers + video script (required) |
-| `graphics/google-play/feature-graphic-1024x500.png` | Play feature graphic |
-| `graphics/play-icon-512.png` | Play icon (512×512, no alpha) |
+| `graphics/google-play/feature-graphic-en.png`, `-it.png` | Play feature graphic (1024×500), one per language |
+| `graphics/play-icon-512.png` | Play icon (512×512, 32-bit PNG with alpha) |
 | `graphics/google-play/phone-en/`, `phone-it/` | 6 phone screenshots each, 1080×1920 |
 | `app-store/listing.md` | App Store texts, English + Italian |
 | `app-store/AppStoreConnect.md` | App record, privacy label, age rating, export compliance, build steps |
 | `app-store/ReviewNotes.md` | Notes for App Review + fallback plan |
-| `graphics/app-store/6.9-en/`, `6.9-it/`, `6.5-en/`, `6.5-it/` | iPhone screenshots (1320×2868 and 1284×2778) |
+| `graphics/app-store/6.9-en/`, `6.9-it/` (required), `6.5-en/`, `6.5-it/` (optional) | iPhone screenshots (1320×2868 and 1284×2778) |
 | `graphics/icon-1024.png` | Master icon (1024×1024, no alpha) |
 | `graphics/src/` | Generators: `build.py` (HTML pages) + `render.swift` (WebKit → PNG) |
 
-Public pages (GitHub Pages, from `docs/`): privacy policy `https://igolz.github.io/flusso/privacy.html`, site and support `https://igolz.github.io/flusso/`, issues `https://github.com/IGOLz/flusso/issues`.
+Public pages (GitHub Pages, from `docs/`): privacy policy `https://igolz.github.io/flusso/privacy.html`, site `https://igolz.github.io/flusso/`, support `https://igolz.github.io/flusso/#support` (links to GitHub issues). When the store accounts' support email is known, add it to the Support section of `docs/index.html` and to the contact paragraph of `docs/privacy.html` (both languages), then push.
 
 ## Google Play
 
@@ -44,19 +44,24 @@ What still needs a **real Android phone** (it can't be tested on the emulator, w
 
 ## Regenerating the graphics
 
+Every screenshot shows a real screen of the app (no drawn mock-ups); only the caption and the frame are added. The current set was captured on the Android emulator and the iOS simulator with demo data. Recapturing on the release candidate, on real devices, is better (it also allows a screenshot of the bubble over another app, which the emulator can't show): use fictional sample text.
+
 ```
-# 1. Screens: Android emulator with a debug build (demo data: adb shell am start -n dev.igol.flusso/.MainActivity --ez demo true),
-#    iOS simulator with the launch argument -FlussoDemo YES. Save them in build/android-shots and build/ios-shots.
+# 1. Screens: Android debug build (demo data: launch args --ez demo true; onboarding: --ez onboarding true),
+#    iOS debug build with the launch argument -FlussoDemo YES. Save them in build/android-shots and build/ios-shots
+#    (file names in store/graphics/src/build.py).
 python3 store/graphics/src/build.py                      # HTML pages in build/store-html
 swiftc -O store/graphics/src/render.swift -o build/bin/render-html
 build/bin/render-html 1080 1920 build/store-html/android/en/01-bubble.html store/graphics/google-play/phone-en/01-bubble.png  # etc.
-build/bin/render-html 1024 500 build/store-html/feature-graphic.html store/graphics/google-play/feature-graphic-1024x500.png
+build/bin/render-html 1024 500 build/store-html/feature-graphic-en.html store/graphics/google-play/feature-graphic-en.png  # and -it
 ```
 Icon: `FLUSSO_ICON_OUT=build/icon-hires FLUSSO_ICON_PX=1536 swift Android/scripts/make-android-icon.swift`, then `swift iOS/scripts/make-icon.swift build/icon-hires/ic_launcher_bg.png build/icon-hires/ic_launcher_fg.png store/graphics/icon-1024.png`.
 
 ## Before submitting: checklist
 
 - [ ] TMview search for "FLUSSO" (classes 9 and 42) — see `legal/LegalReview.md` §2
+- [ ] The source of the submitted versions (Android/, iOS/, scripts) is pushed to the public repo, and the links in the listings and the privacy policy open without signing in
+- [ ] Support email added to the site and the privacy policy
 - [ ] Trader status decided (EU DSA), same answer on both stores
 - [ ] Privacy policy URL opens without login
 - [ ] Android: internal test on a real phone, video recorded, declarations sent
