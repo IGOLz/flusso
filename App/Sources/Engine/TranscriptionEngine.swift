@@ -50,7 +50,19 @@ nonisolated final class TranscriptionEngine: @unchecked Sendable {
                 self.freeSession()
                 let start = Date()
                 var session: OpaquePointer?
+                #if os(iOS)
+                // iOS transcribes while the app is in the background (keyboard
+                // sessions), where GPU work is not allowed: run on the CPU.
+                var loadParams = transcribe_model_load_params()
+                transcribe_model_load_params_init(&loadParams)
+                loadParams.backend = TRANSCRIBE_BACKEND_CPU
+                var sessionParams = transcribe_session_params()
+                transcribe_session_params_init(&sessionParams)
+                sessionParams.n_threads = Int32(max(2, min(4, ProcessInfo.processInfo.activeProcessorCount - 2)))
+                let status = transcribe_open(path, &loadParams, &sessionParams, &session)
+                #else
                 let status = transcribe_open(path, nil, nil, &session)
+                #endif
                 guard status == TRANSCRIBE_OK, let session else {
                     let message = String(cString: transcribe_status_string(Int32(status.rawValue)))
                     cont.resume(throwing: EngineError.loadFailed(message))
@@ -69,6 +81,17 @@ nonisolated final class TranscriptionEngine: @unchecked Sendable {
 
     nonisolated func unload() {
         queue.async { self.freeSession() }
+    }
+
+    /// `unload()` that returns once the model is freed (after any run in
+    /// progress), e.g. before deleting the model file.
+    nonisolated func unloadAndWait() async {
+        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+            queue.async {
+                self.freeSession()
+                cont.resume()
+            }
+        }
     }
 
     /// Transcribes 16 kHz mono float PCM.
@@ -123,7 +146,13 @@ nonisolated final class TranscriptionEngine: @unchecked Sendable {
     /// The first run per input length compiles Metal pipelines and sizes the
     /// scheduler; do that now with quiet noise of typical lengths.
     private nonisolated func warmUp() {
-        for seconds in [1.0, 3.0, 8.0] {
+        #if os(iOS)
+        // CPU only: nothing to compile, one short run pages the weights in.
+        let lengths = [1.0]
+        #else
+        let lengths = [1.0, 3.0, 8.0]
+        #endif
+        for seconds in lengths {
             let count = Int(seconds * 16_000)
             var noise = [Float](repeating: 0, count: count)
             for i in noise.indices { noise[i] = Float.random(in: -0.001...0.001) }

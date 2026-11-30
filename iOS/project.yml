@@ -1,0 +1,180 @@
+# Flusso for iPhone. Generate with `xcodegen` in this folder (see iOS/README.md).
+name: Flusso
+options:
+  bundleIdPrefix: dev.igol
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: false
+  groupSortPosition: top
+
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTS_MACCATALYST: NO
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+    SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+    DEVELOPMENT_TEAM: 884UZN5CH3
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: NO
+    DEVELOPMENT_LANGUAGE: en
+    # The engine's simulator slice is arm64 only (scripts/build-ios-engine.sh).
+    "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+
+targets:
+  Flusso:
+    type: application
+    platform: iOS
+    sources:
+      - path: Flusso
+        excludes:
+          - "**/*.entitlements"
+          - Info.plist
+      - path: Shared
+      - path: SharedActivity
+      # Platform-neutral code shared with the macOS app (not copied).
+      - path: ../App/Sources/Core/TextCleanup.swift
+      - path: ../App/Sources/Core/SpokenNumbers.swift
+      - path: ../App/Sources/Core/Snippets.swift
+      - path: ../App/Sources/Core/CustomDictionary.swift
+      - path: ../App/Sources/Core/Languages.swift
+      - path: ../App/Sources/Core/Log.swift
+      - path: ../App/Sources/Engine/TranscriptionEngine.swift
+      # Silero VAD (MIT), used to skip silence.
+      - path: ../App/Resources/VAD/silero-vad-v6.2-F32.gguf
+        buildPhase: resources
+    info:
+      path: Flusso/Info.plist
+      properties:
+        CFBundleDisplayName: Flusso
+        CFBundleDevelopmentRegion: en
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.productivity
+        ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true
+        NSMicrophoneUsageDescription: Flusso listens only while you dictate and transcribes on your iPhone. Audio never leaves your device.
+        NSSupportsLiveActivities: true
+        UIBackgroundModes: [audio]
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # iPhone only, portrait only. Xcode still prints its iPad multitasking
+        # advisory ("All interface orientations must be supported…").
+        UIRequiredDeviceCapabilities: [arm64]
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.igol.flusso
+            CFBundleURLSchemes: [flusso]
+    entitlements:
+      path: Flusso/Flusso.entitlements
+      properties:
+        com.apple.security.application-groups: [group.dev.igol.flusso]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.igol.flusso
+        PRODUCT_NAME: Flusso
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SWIFT_OBJC_BRIDGING_HEADER: Flusso/Sources/Engine/Flusso-iOS-Bridging-Header.h
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+        ENABLE_PREVIEWS: YES
+    dependencies:
+      # transcribe.cpp + ggml, built by scripts/build-ios-engine.sh.
+      - framework: ../build/ios-engine/CTranscribe.xcframework
+        embed: true
+        codeSign: true
+      - target: FlussoKeyboard
+        embed: true
+      - target: FlussoWidgets
+        embed: true
+      - sdk: AVFoundation.framework
+      - sdk: Accelerate.framework
+      - sdk: Metal.framework
+      - sdk: ActivityKit.framework
+
+  FlussoKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Keyboard
+        excludes:
+          - "**/*.entitlements"
+          - Info.plist
+      - path: Shared
+    info:
+      path: Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: Flusso Keyboard
+        CFBundleDevelopmentRegion: en
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+          NSExtensionAttributes:
+            IsASCIICapable: false
+            PrefersRightToLeft: false
+            PrimaryLanguage: en-US
+            RequestsOpenAccess: true
+    entitlements:
+      path: Keyboard/FlussoKeyboard.entitlements
+      properties:
+        com.apple.security.application-groups: [group.dev.igol.flusso]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.igol.flusso.keyboard
+        PRODUCT_NAME: FlussoKeyboard
+        APPLICATION_EXTENSION_API_ONLY: YES
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+
+  FlussoWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+        excludes:
+          - Info.plist
+      - path: SharedActivity
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Flusso
+        CFBundleDevelopmentRegion: en
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.igol.flusso.widgets
+        PRODUCT_NAME: FlussoWidgets
+        APPLICATION_EXTENSION_API_ONLY: YES
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+    dependencies:
+      - sdk: ActivityKit.framework
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+
+schemes:
+  Flusso:
+    build:
+      targets:
+        Flusso: all
+        FlussoKeyboard: all
+        FlussoWidgets: all
+    run:
+      config: Debug
+    archive:
+      config: Release

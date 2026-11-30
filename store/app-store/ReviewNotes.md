@@ -12,8 +12,9 @@ Home screen → tap the large microphone, speak, tap again. The text appears wit
 KEYBOARD FLOW
 1. Settings → General → Keyboard → Keyboards → Add New Keyboard → Flusso. Then tap Flusso and turn on Allow Full Access.
 2. In any app (e.g. Notes), switch to the Flusso Keyboard. It is a full keyboard and types normally, also without Full Access.
-3. Tap the microphone on the keyboard. iOS doesn't allow keyboards to use the microphone, so the keyboard opens the Flusso app (its own container app) to start a dictation session. Flusso shows "Go back to your app": swipe back.
-4. Speak, then tap the microphone on the keyboard again. The Flusso app transcribes on the device and the keyboard inserts the text.
+3. Tap the microphone on the keyboard. iOS doesn't allow keyboards to use the microphone, so the keyboard opens the Flusso app (its own container app, with a one-time link only the keyboard can create) to start a dictation session. Flusso starts listening and shows "Go back to your app": tap "◀ Notes" at the top left, or swipe back.
+4. Speak, then tap the stop button on the keyboard. The Flusso app transcribes on the device and the keyboard inserts the text into the field where you tapped stop.
+5. While the session is active, the keyboard microphone dictates directly, without opening the app again. A single dictation is limited to 10 minutes.
 
 WHY FULL ACCESS
 Full Access is used only so the keyboard and the Flusso app can exchange the dictation through their shared App Group container on the device. Nothing is sent over the network. Typing works without Full Access.
@@ -24,5 +25,5 @@ The session keeps the microphone input running in the background so the user can
 
 ## If App Review objects
 
-- **To opening the container app from the keyboard (2.5.1 / 4.4.1):** reply that the keyboard opens only its own container app, never other apps, and only when the user taps the microphone to start a session. If they still reject it, disable the automatic launch in `iOS/Keyboard/KeyboardViewController.swift` (the keyboard then shows "Open Flusso to start dictating" and the user starts the session from the app icon) and resubmit.
+- **To opening the container app from the keyboard (2.5.1 / 4.4.1):** reply that the keyboard opens only its own container app, never other apps, and only when the user taps the microphone to start a session. If they still reject it, set `KeyboardLaunch.opensContainerApp = false` in `iOS/Shared/SessionChannel.swift`, rebuild and resubmit: the keyboard then shows "Open Flusso to start dictating", and the user starts the session with the **Start Keyboard Session** button on Flusso's Home screen. Replace step 3 above with: "Open Flusso and tap Start Keyboard Session. Return to Notes and tap the microphone on the Flusso Keyboard to start dictating."
 - **To the background microphone session (2.5.4):** reply with the paragraph "Why background audio" above. If they still reject it, switch the session timeout to "after each dictation" (no idle microphone) and resubmit; every dictation then reopens the app.
