@@ -69,8 +69,9 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        # iPhone only, portrait only. Xcode still prints its iPad multitasking
-        # advisory ("All interface orientations must be supported…").
+        # iPhone only, portrait only. On iPad (compatibility mode) App Store
+        # validation requires every orientation, for multitasking.
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIRequiredDeviceCapabilities: [arm64]
         CFBundleURLTypes:
           - CFBundleURLName: dev.igol.flusso

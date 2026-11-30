@@ -50,8 +50,14 @@ def write(path: Path, text: str) -> None:
     path.write_text(text.strip() + "\n")
 
 
+def version_code() -> int:
+    gradle = (ROOT / "Android" / "app" / "build.gradle.kts").read_text()
+    return int(re.search(r"versionCode\s*=\s*(\d+)", gradle).group(1))
+
+
 def android() -> None:
     listing = blocks(STORE / "google-play" / "listing.md")
+    code = version_code()
     base = ROOT / "Android" / "fastlane" / "metadata" / "android"
     shutil.rmtree(base, ignore_errors=True)
     for locale, section, names, graphics_lang in (
@@ -63,7 +69,7 @@ def android() -> None:
         write(d / "title.txt", pick(s, names[0]))
         write(d / "short_description.txt", pick(s, names[1]))
         write(d / "full_description.txt", pick(s, names[2]))
-        write(d / "changelogs" / "1.txt", pick(s, names[3]))
+        write(d / "changelogs" / f"{code}.txt", pick(s, names[3]))
         images = d / "images"
         images.mkdir(parents=True, exist_ok=True)
         shutil.copy(GRAPHICS / "play-icon-512.png", images / "icon.png")
@@ -78,6 +84,8 @@ def ios() -> None:
     listing = blocks(STORE / "app-store" / "listing.md")
     base = ROOT / "iOS" / "fastlane"
     meta = base / "metadata"
+    phone_file = meta / "review_information" / "phone_number.txt"
+    phone = phone_file.read_text() if phone_file.exists() else None
     shutil.rmtree(meta, ignore_errors=True)
     shutil.rmtree(base / "screenshots", ignore_errors=True)
     for locale, section, names, graphics_lang in (
@@ -110,7 +118,9 @@ def ios() -> None:
     write(meta / "review_information" / "demo_user.txt", "")
     write(meta / "review_information" / "demo_password.txt", "")
     # The phone number is required by App Review: review_information/phone_number.txt
-    # is written separately (not committed: personal data).
+    # is written by hand (the folder is not committed) and kept across runs.
+    if phone is not None:
+        write(meta / "review_information" / "phone_number.txt", phone)
 
 
 if __name__ == "__main__":

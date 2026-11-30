@@ -20,15 +20,26 @@ platform :ios do
             metadata_path: "fastlane/metadata", screenshots_path: "fastlane/screenshots")
   end
 
-  desc "Submit the latest uploaded build for review"
+  desc "Screenshots only (EN + IT)"
+  lane :screenshots do
+    deliver(skip_binary_upload: true, skip_metadata: true, submit_for_review: false, force: true,
+            overwrite_screenshots: true, run_precheck_before_submit: false,
+            screenshots_path: "fastlane/screenshots")
+  end
+
+  desc "Submit the build attached to the editable version for review (manual release)"
   lane :submit do
+    # With skip_metadata deliver ignores automatic_release: set the release type here.
+    app = Spaceship::ConnectAPI::App.find("dev.igol.flusso")
+    version = app.get_edit_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
+    UI.user_error!("No editable App Store version") unless version
+    version.update(attributes: { release_type: "MANUAL" })
     deliver(skip_binary_upload: true, skip_metadata: true, skip_screenshots: true,
             submit_for_review: true, automatic_release: false, force: true,
+            precheck_include_in_app_purchases: false,
             submission_information: {
               export_compliance_uses_encryption: false,
-              add_id_info_uses_idfa: false,
-              content_rights_contains_third_party_content: true,
-              content_rights_has_rights: true
+              content_rights_contains_third_party_content: true
             })
   end
 end
