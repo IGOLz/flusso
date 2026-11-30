@@ -371,16 +371,13 @@ fun ModelProgress(setup: SetupState) {
 private fun BubblePage(setup: SetupState, actions: Actions, next: () -> Unit) {
     var declined by rememberSaveable { mutableStateOf(false) }
     when {
-        setup.bubble -> PageLayout("Continue", next) {
-            PageHeader(Icons.Rounded.TouchApp, "The bubble is on", "Tap any text field in any app: the Flusso bubble appears above the keyboard.")
-            Done("Flusso bubble on")
-        }
+        // The disclosure comes first, even if Android already enabled the service.
         !Prefs.accessibilityConsent || declined -> PageLayout(
             primary = "Agree",
             onPrimary = {
                 Prefs.accessibilityConsent = true
                 declined = false
-                actions.openAccessibilitySettings()
+                if (!setup.bubble) actions.openAccessibilitySettings()
             },
             secondary = "No thanks",
             onSecondary = {
@@ -397,6 +394,10 @@ private fun BubblePage(setup: SetupState, actions: Actions, next: () -> Unit) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 14.dp),
             )
+        }
+        setup.bubble -> PageLayout("Continue", next) {
+            PageHeader(Icons.Rounded.TouchApp, "The bubble is on", "Tap a text field in another app: the Flusso bubble appears above the keyboard.")
+            Done("Flusso bubble on")
         }
         else -> PageLayout("Open settings", actions::openAccessibilitySettings, secondary = "Skip for now", onSecondary = next) {
             PageHeader(Icons.Rounded.TouchApp, "Turn on the bubble", "Android asks you to turn on Flusso in its Accessibility settings.")

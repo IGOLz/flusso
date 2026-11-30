@@ -17,6 +17,8 @@ import kotlin.math.sqrt
 class Recorder(
     private val maxSeconds: Int = 600,
     private val onLimit: () -> Unit = {},
+    /** The microphone stopped delivering audio (read error), on the recording thread. */
+    private val onFailure: () -> Unit = {},
     private val onLevel: (Float) -> Unit,
 ) {
     private var record: AudioRecord? = null
@@ -55,7 +57,10 @@ class Recorder(
             val limit = maxSeconds.toLong() * RATE
             while (running) {
                 val n = r.read(buffer, 0, buffer.size)
-                if (n < 0) break
+                if (n < 0) {
+                    if (running) onFailure()
+                    break
+                }
                 if (n == 0) continue
                 val chunk = buffer.copyOf(n)
                 synchronized(chunks) { chunks.add(chunk) }

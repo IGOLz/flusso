@@ -118,7 +118,8 @@ private fun SetupCard(setup: SetupState, actions: Actions, enableBubble: () -> U
             }
             ModelStore.Status.Ready -> {}
         }
-        if (!setup.bubble) SetupItem("Turn on the bubble", "To dictate in any app, above the keyboard.", "Turn on", enableBubble)
+        if (!setup.bubble) SetupItem("Turn on the bubble", "To dictate in other apps, above the keyboard.", "Turn on", enableBubble)
+        else if (!setup.consent) SetupItem("Allow the bubble", "Read how Flusso uses Accessibility and agree.", "Review", enableBubble)
     }
 }
 

@@ -30,9 +30,13 @@ data class SetupState(
     val engine: Engine.State = Engine.State.NoModel,
     val engineError: String? = null,
     val bubble: Boolean = false,
+    /** The user agreed to the Accessibility disclosure in the app. */
+    val consent: Boolean = false,
 ) {
     val modelReady get() = model == ModelStore.Status.Ready
-    val ready get() = mic && modelReady && bubble
+    /** The bubble works only when Android enabled it and the user agreed. */
+    val bubbleReady get() = bubble && consent
+    val ready get() = mic && modelReady && bubbleReady
 }
 
 class MainActivity : ComponentActivity() {
@@ -106,6 +110,7 @@ class MainActivity : ComponentActivity() {
             engine = Engine.state,
             engineError = Engine.lastError,
             bubble = isServiceEnabled() || DemoData.active,
+            consent = Prefs.accessibilityConsent,
         )
     }
 

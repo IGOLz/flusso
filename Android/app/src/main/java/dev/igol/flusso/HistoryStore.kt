@@ -38,6 +38,8 @@ object HistoryStore {
     private var loaded = false
     private var clearedBeforeLoad = false
     private var saveAfterLoad = false
+    /** Older versions stored the app dictated into: rewritten without it. */
+    @Volatile private var hadAppNames = false
 
     fun init(context: Context) {
         if (::file.isInitialized) return
@@ -46,12 +48,18 @@ object HistoryStore {
             val stored = runCatching { read() }.onFailure { Log.w("Flusso", "History unreadable", it) }.getOrDefault(emptyList())
             main.post {
                 if (!clearedBeforeLoad) {
-                    val ids = items.mapTo(HashSet()) { it.id }
-                    items.addAll(stored.filter { it.id !in ids })
+                    // Dictations added before the file was read come first; give
+                    // them new ids if they clash with stored ones (clock changes).
+                    val storedIds = stored.mapTo(HashSet()) { it.id }
+                    var maxId = maxOf(stored.maxOfOrNull { it.id } ?: 0, items.maxOfOrNull { it.id } ?: 0)
+                    val pending = items.map { if (it.id in storedIds) it.copy(id = ++maxId) else it }
+                    items.clear()
+                    items.addAll(pending)
+                    items.addAll(stored)
                     while (items.size > LIMIT) items.removeAt(items.lastIndex)
                 }
                 loaded = true
-                if (saveAfterLoad) save()
+                if (saveAfterLoad || hadAppNames) save()
             }
         }
     }
@@ -101,7 +109,6 @@ object HistoryStore {
                         put("text", it.text)
                         put("time", it.time)
                         put("audioMs", it.audioMs)
-                        it.app?.let { app -> put("app", app) }
                     })
                 }
                 stream = file.startWrite()
@@ -119,12 +126,13 @@ object HistoryStore {
         val array = JSONArray(String(file.readFully(), Charsets.UTF_8))
         return (0 until array.length()).map { i ->
             val o = array.getJSONObject(i)
+            if (o.has("app")) hadAppNames = true
             HistoryItem(
                 id = o.getLong("id"),
                 text = o.getString("text"),
                 time = o.getLong("time"),
                 audioMs = o.optLong("audioMs"),
-                app = if (o.has("app")) o.getString("app") else null,
+                app = null,
             )
         }
     }

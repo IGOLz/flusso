@@ -67,7 +67,17 @@ class InAppDictation(private val context: Context) {
         error = blocker()
         if (error != null) return
         Engine.ensureLoaded(context, retry = true)
-        val r = Recorder(onLimit = { main.post { finish() } }) { value -> main.post { level = value } }
+        val r = Recorder(
+            onLimit = { main.post { finish() } },
+            onFailure = {
+                main.post {
+                    if (recorder != null) {
+                        cancel()
+                        error = "The microphone stopped. Another app may be using it."
+                    }
+                }
+            },
+        ) { value -> main.post { level = value } }
         if (!r.start()) {
             error = "Couldn't start the microphone. Another app may be using it."
             return

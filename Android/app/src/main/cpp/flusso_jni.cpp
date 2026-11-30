@@ -126,7 +126,13 @@ Java_dev_igol_flusso_Engine_nativeVadOpen(JNIEnv *env, jclass, jstring jpath) {
         LOGE("VAD session failed to start");
         return 0;
     }
-    return reinterpret_cast<jlong>(new Vad{model, session});
+    auto *vad = new (std::nothrow) Vad{model, session};
+    if (!vad) {
+        transcribe_vad_session_free(session);
+        transcribe_model_free(model);
+        return 0;
+    }
+    return reinterpret_cast<jlong>(vad);
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -144,8 +150,19 @@ Java_dev_igol_flusso_Engine_nativeVadClose(JNIEnv *, jclass, jlong handle) {
  * speech; the input itself when the VAD is unsure or fails. Same logic as
  * the Mac app's TranscriptionEngine.speechOnly.
  */
+static jfloatArray speech_only(JNIEnv *env, jlong handle, jfloatArray jsamples);
+
 extern "C" JNIEXPORT jfloatArray JNICALL
 Java_dev_igol_flusso_Engine_nativeSpeechOnly(JNIEnv *env, jclass, jlong handle, jfloatArray jsamples) {
+    // No C++ exception may cross JNI: out of memory means "transcribe as is".
+    try {
+        return speech_only(env, handle, jsamples);
+    } catch (const std::bad_alloc &) {
+        return jsamples;
+    }
+}
+
+static jfloatArray speech_only(JNIEnv *env, jlong handle, jfloatArray jsamples) {
     auto *vad = reinterpret_cast<Vad *>(handle);
     const jsize count = env->GetArrayLength(jsamples);
     if (!vad || count < 512) return jsamples;

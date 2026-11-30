@@ -48,6 +48,8 @@ class FlussoAccessibilityService : AccessibilityService() {
     private var keyboardTop = -1
     /** The field dictated into: the text goes only there (else the Copy card). */
     private var target: AccessibilityNodeInfo? = null
+    /** Only for "insert the last dictation": into whichever field has the focus. */
+    private var insertAnywhere = false
     /** Waiting for Android to accept the microphone foreground service. */
     private var micStarting = false
 
@@ -80,9 +82,8 @@ class FlussoAccessibilityService : AccessibilityService() {
         if (!Prefs.accessibilityConsent) {
             // Turned on straight from Android's settings, before the in-app
             // disclosure: stay dormant (read nothing) and show the disclosure once.
-            if (!Prefs.disclosurePromptedFromService) {
+            if (!Prefs.disclosurePromptedFromService && openApp(MainActivity.EXTRA_DISCLOSURE)) {
                 Prefs.disclosurePromptedFromService = true
-                openApp(MainActivity.EXTRA_DISCLOSURE)
             }
             return
         }
@@ -201,7 +202,8 @@ class FlussoAccessibilityService : AccessibilityService() {
             ModelStore.Status.Verifying -> return toast("Checking the speech model, try again in a moment.")
             else -> {
                 toast("Download the speech model in Flusso first.")
-                return openApp()
+                openApp()
+                return
             }
         }
         dismissCard()
@@ -209,6 +211,7 @@ class FlussoAccessibilityService : AccessibilityService() {
         if (!Engine.cpuSupported) return toast(Engine.UNSUPPORTED_CPU)
         if (micStarting) return
         target = editableFocus()
+        insertAnywhere = false
         // Record only once Android has accepted the microphone foreground
         // service: without it, the recording could be cut off or silent.
         val mine = session
@@ -230,7 +233,10 @@ class FlussoAccessibilityService : AccessibilityService() {
     }
 
     private fun beginRecording() {
-        val r = Recorder(onLimit = { handler.post { finishDictation() } }) { level -> bubble.setLevel(level) }
+        val r = Recorder(
+            onLimit = { handler.post { finishDictation() } },
+            onFailure = { handler.post { microphoneFailed() } },
+        ) { level -> bubble.setLevel(level) }
         if (!r.start()) {
             stopMicService()
             toast("Couldn't start the microphone. Another app may be using it.")
@@ -240,6 +246,18 @@ class FlussoAccessibilityService : AccessibilityService() {
         bubble.mode = BubbleView.Mode.Recording
         updateBubble()
         haptic(HapticFeedbackConstants.CONFIRM)
+    }
+
+    /** The microphone stopped mid-dictation (another app took it, or an audio error). */
+    private fun microphoneFailed() {
+        if (recorder == null) return
+        session++
+        recorder?.cancel()
+        recorder = null
+        stopMicService()
+        bubble.mode = BubbleView.Mode.Idle
+        updateBubble()
+        toast("The microphone stopped. Another app may be using it.")
     }
 
     private fun micBlocked() {
@@ -303,6 +321,7 @@ class FlussoAccessibilityService : AccessibilityService() {
     /** Long-press while idle: the last dictation again, in the current field. */
     private fun insertLast() {
         target = null
+        insertAnywhere = true
         val last = HistoryStore.latest?.text
         if (last == null) {
             toast("Nothing dictated yet.")
@@ -338,10 +357,12 @@ class FlussoAccessibilityService : AccessibilityService() {
             return
         }
         // Only into the field dictated into: never another chat, app or field.
-        val expected = target
-        if (expected != null && (!expected.refresh() || expected != node)) {
-            showCard("The text field changed, so the text wasn't inserted", text)
-            return
+        if (!insertAnywhere) {
+            val expected = target
+            if (expected == null || !expected.refresh() || expected != node) {
+                showCard("The text field changed, so the text wasn't inserted", text)
+                return
+            }
         }
         if (setTextAtCursor(node, text)) return
         // Fields that don't take text directly (web pages, custom editors):
@@ -476,6 +497,7 @@ class FlussoAccessibilityService : AccessibilityService() {
                 }
                 if (!Prefs.accessibilityConsent) return
                 target = editableFocus()
+                insertAnywhere = false
                 bubble.mode = BubbleView.Mode.Recording
                 updateBubble()
                 handler.postDelayed({ transcribeAndInsert(samples, samples.size * 1000L / Recorder.RATE) }, 600)
@@ -490,14 +512,12 @@ class FlussoAccessibilityService : AccessibilityService() {
         runCatching { stopService(Intent(this, MicService::class.java)) }
     }
 
-    private fun openApp(extra: String? = null) {
-        runCatching {
-            startActivity(Intent(this, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                if (extra != null) putExtra(extra, true)
-            })
-        }
-    }
+    private fun openApp(extra: String? = null): Boolean = runCatching {
+        startActivity(Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            if (extra != null) putExtra(extra, true)
+        })
+    }.isSuccess
 
     private fun haptic(type: Int) {
         if (Prefs.haptics) bubble.performHapticFeedback(type)

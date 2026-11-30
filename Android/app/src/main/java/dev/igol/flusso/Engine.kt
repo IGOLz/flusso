@@ -87,7 +87,7 @@ object Engine {
         try {
             if (mine != generation) return // unloaded meanwhile
             if (!file.exists()) {
-                state = State.NoModel
+                synchronized(this) { if (mine == generation) state = State.NoModel }
                 return
             }
             val start = SystemClock.elapsedRealtime()
@@ -95,19 +95,32 @@ object Engine {
             // The first run sizes buffers; do it now so the first dictation is fast.
             val noise = FloatArray(16_000) { (Math.random().toFloat() - 0.5f) * 0.002f }
             nativeTranscribe(opened, noise)
-            if (mine != generation) {
+            // Published under the lock unload() takes: a model unloaded
+            // meanwhile is closed, never reported Ready.
+            val current = synchronized(this) {
+                if (mine == generation) {
+                    handle = opened
+                    lastError = null
+                    state = State.Ready
+                    true
+                } else {
+                    false
+                }
+            }
+            if (!current) {
                 nativeClose(opened)
                 return
             }
-            handle = opened
             Log.i(TAG, "Model ready in ${SystemClock.elapsedRealtime() - start} ms ($threads threads)")
-            lastError = null
-            state = State.Ready
         } catch (t: Throwable) {
-            if (opened != 0L) nativeClose(opened)
+            if (opened != 0L && handle != opened) nativeClose(opened)
             Log.e(TAG, "Model load failed", t)
-            lastError = t.message
-            state = State.Failed
+            synchronized(this) {
+                if (mine == generation) {
+                    lastError = t.message
+                    state = State.Failed
+                }
+            }
         }
     }
 

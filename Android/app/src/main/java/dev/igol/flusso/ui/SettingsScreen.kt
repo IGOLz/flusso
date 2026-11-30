@@ -91,10 +91,14 @@ fun SettingsScreen(
                 RowGroup {
                     SettingsRow(
                         "Flusso bubble",
-                        if (setup.bubble) "On. It appears above the keyboard in any app." else "Off. Turn it on to dictate in any app.",
+                        when {
+                            setup.bubbleReady -> "On. It appears above the keyboard in other apps."
+                            setup.bubble -> "Waiting for your consent: tap to review."
+                            else -> "Off. Turn it on to dictate in other apps."
+                        },
                         Icons.Rounded.TouchApp,
-                        onClick = if (setup.bubble) actions::openAccessibilitySettings else enableBubble,
-                        trailing = { StatusPill(if (setup.bubble) "On" else "Off", if (setup.bubble) Brand.green else MaterialTheme.colorScheme.outline) },
+                        onClick = if (setup.bubbleReady) actions::openAccessibilitySettings else enableBubble,
+                        trailing = { StatusPill(if (setup.bubbleReady) "On" else "Off", if (setup.bubbleReady) Brand.green else MaterialTheme.colorScheme.outline) },
                     )
                     Divider()
                     SwitchRow("Vibration", "A short buzz when the bubble starts and stops.", Prefs.haptics, Icons.Rounded.Vibration) { Prefs.haptics = it }
