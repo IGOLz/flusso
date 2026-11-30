@@ -28,7 +28,7 @@ ANDROID = [
     ("06-snippets", "build/android-shots/snippets.png"),
 ]
 IOS = [
-    ("01-keyboard", "build/ios-shots/keyboard.png"),
+    ("01-keyboard", "ios-hero"),
     ("02-dictate", "build/ios-shots/home.png"),
     ("03-private", "build/ios-shots/welcome.png"),
     ("04-history", "build/ios-shots/history.png"),
@@ -74,12 +74,17 @@ body {
 .caption h1 { font-size: calc(var(--w) * 0.088); font-weight: 800; letter-spacing: -0.035em; line-height: 1.04; text-shadow: 0 0.4vw 2vw rgba(30, 10, 90, .25); }
 .caption p { margin-top: calc(var(--w) * 0.03); font-size: calc(var(--w) * 0.043); font-weight: 500; line-height: 1.3; opacity: .92; }
 .phone {
-  position: absolute; left: 50%; transform: translateX(-50%);
+  position: absolute; left: calc((100vw - var(--phone)) / 2);
   top: calc(var(--h) * 0.25); width: var(--phone);
   aspect-ratio: var(--ratio);
   border-radius: calc(var(--phone) * 0.14); padding: calc(var(--phone) * 0.028);
   background: #121118;
-  box-shadow: 0 3vw 8vw rgba(20, 8, 80, .45), inset 0 0 0 0.35vw #2b2936;
+  box-shadow: inset 0 0 0 0.35vw #2b2936;
+}
+/* The phone's shadow as its own blurred layer (a large box-shadow leaves tile seams in WebKit). */
+.phone::before {
+  content: ""; position: absolute; inset: 4% 3% -2%; z-index: -1; border-radius: inherit;
+  background: rgba(20, 8, 80, .55); filter: blur(calc(var(--phone) * 0.06));
 }
 .screen { position: relative; width: 100%; height: 100%; border-radius: calc(var(--phone) * 0.115); overflow: hidden; background: #f6f5fb; }
 .screen img { width: 100%; display: block; }
@@ -140,6 +145,36 @@ HERO_STYLE = """
 """
 
 
+def ios_hero_scene() -> str:
+    """A chat on iPhone with the real Flusso Keyboard (bottom of a simulator screenshot) listening."""
+    keyboard = (ROOT / "build/ios-screens/light-keyboard-listening.png").as_uri()
+    return f"""
+<div class="iscene">
+  <div class="ibar"><b>Laura</b></div>
+  <div class="imsgs">
+    <div class="msg them">Dinner tonight? I booked for 8.</div>
+    <div class="msg me">Yes! I'm on my way.</div>
+    <div class="msg them">Great, I'll grab a table.</div>
+  </div>
+  <div class="ifield"><span>Running about 10 minutes late, grab a table and I'll be there by 8.</span></div>
+  <div class="ikbd" style="background-image:url('{keyboard}')"></div>
+</div>"""
+
+
+IOS_HERO_STYLE = """
+.iscene { position: absolute; inset: 0; display: flex; flex-direction: column; background: #ffffff; font-size: calc(var(--phone) * 0.045); color: #111; }
+.ibar { padding: 17% 6% 3%; text-align: center; border-bottom: 1px solid #ececf0; background: #f7f7f9; }
+.ibar b { font-size: 1.05em; }
+.imsgs { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: .6em; padding: 4% 5% 5%; }
+.msg { max-width: 75%; padding: .6em .95em; border-radius: 1.2em; line-height: 1.3; }
+.them { background: #e9e9eb; align-self: flex-start; }
+.me { background: #5b4cf0; color: white; align-self: flex-end; }
+.ifield { margin: 0 4% 3%; border: 1.5px solid #d6d6dc; border-radius: 1.3em; padding: .6em .9em; line-height: 1.35; }
+/* The bottom 39% of a 1206x2622 simulator screenshot: the Flusso Keyboard. */
+.ikbd { width: 100%; aspect-ratio: 1206 / 1023; background-size: 100% auto; background-position: bottom; background-repeat: no-repeat; }
+"""
+
+
 def page(caption, body_html, ratio, phone, extra_style="") -> str:
     title, sub = caption
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>{STYLE}{extra_style}
@@ -183,6 +218,8 @@ def main() -> None:
             for name, shot in shots:
                 if shot is None:
                     body, extra = hero_scene(), HERO_STYLE
+                elif shot == "ios-hero":
+                    body, extra = ios_hero_scene(), IOS_HERO_STYLE
                 else:
                     body, extra = screenshot_body(shot, status_fraction, "#f6f5fb"), ""
                 (folder / f"{name}.html").write_text(page(captions[name], body, ratio, phone, extra))

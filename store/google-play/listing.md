@@ -37,7 +37,7 @@ WHAT YOU GET
 • Works in chat apps, email, notes, browsers and most other apps
 • 25 languages, detected automatically: English, Italian, Spanish, French, German, Portuguese, Dutch, Polish and more
 • Punctuation and capital letters added for you
-• Filler words like "uh" and "um" removed
+• Filler words like "uh", "uhm" and "hmm" removed
 • Numbers written as digits: "twenty five" becomes 25
 • Dictionary: teach Flusso names, brands and technical terms
 • Snippets: say "my address" and Flusso inserts your full address

@@ -1,7 +1,7 @@
 # App Review notes (paste into App Store Connect → App Review Information → Notes)
 
 ```
-Flusso is a free, open-source voice typing app. Speech is transcribed entirely on the device (an open speech model runs on the GPU with Metal). There is no account, server, analytics or tracking.
+Flusso is a free, open-source voice typing app. Speech is transcribed entirely on the device (an open speech model runs on the CPU, also in the background). There is no account, server, analytics or tracking.
 
 FIRST LAUNCH
 The onboarding asks for the microphone and offers to download the speech model (740 MB, from Hugging Face, only after the user taps Download; please use Wi-Fi). Everything else works offline.

@@ -104,7 +104,7 @@ fun SettingsScreen(
 
                 SectionTitle("Text")
                 RowGroup {
-                    SwitchRow("Remove filler words", "Drops “uh”, “um”, “ehm” and similar.", Prefs.removeFillers, Icons.Rounded.CleaningServices) { Prefs.removeFillers = it }
+                    SwitchRow("Remove filler words", "Drops “uh”, “uhm”, “ehm” and similar.", Prefs.removeFillers, Icons.Rounded.CleaningServices) { Prefs.removeFillers = it }
                     Divider()
                     SwitchRow("Numbers as digits", "“Twenty five” becomes 25 (English and Italian).", Prefs.numbersAsDigits, Icons.Rounded.Numbers) { Prefs.numbersAsDigits = it }
                     Divider()

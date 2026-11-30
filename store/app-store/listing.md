@@ -32,7 +32,7 @@ Speak in any app and Flusso types it, with punctuation, in 25 languages. Everyth
 ```
 Flusso turns your voice into text in any app. Switch to the Flusso Keyboard, tap the microphone, speak, and tap again: your words appear where you're typing, with punctuation.
 
-Everything happens on your iPhone. Flusso transcribes with an open speech model that runs on your device, using its GPU. Your voice is never uploaded, there's no account, and it works offline once the model is downloaded.
+Everything happens on your iPhone. Flusso transcribes with an open speech model that runs on your iPhone's processor. Your voice is never uploaded, there's no account, and it works offline once the model is downloaded.
 
 HOW IT WORKS
 • Add the Flusso Keyboard in Settings and allow Full Access.
@@ -46,7 +46,7 @@ WHAT YOU GET
 • A real keyboard: type normally, and dictate when you want to
 • 25 languages, detected automatically: English, Italian, Spanish, French, German, Portuguese, Dutch, Polish and more
 • Punctuation and capital letters added for you
-• Filler words like "uh" and "um" removed
+• Filler words like "uh", "uhm" and "hmm" removed
 • Numbers written as digits: "twenty five" becomes 25
 • Dictionary: teach Flusso names, brands and technical terms
 • Snippets: say "my address" and Flusso inserts your full address
